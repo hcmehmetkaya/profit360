@@ -12,3 +12,4 @@
 *.sql.gz
 /public/app/
 .phpunit.cache/
+/.claude/
