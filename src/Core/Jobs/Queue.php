@@ -17,6 +17,7 @@ final class Queue
 {
     /** @var array<string, callable(array $payload, array $job): mixed> */
     private static array $handlers = [];
+    private static bool $skipLocked = true;
 
     public static function handle(string $type, callable $fn): void { self::$handlers[$type] = $fn; }
     public static function handlers(): array { return array_keys(self::$handlers); }
@@ -37,7 +38,13 @@ final class Queue
     {
         $db = Database::platform();
         $job = $db->tx(function ($db) use ($workerId) {
-            $j = $db->one("SELECT * FROM jobs WHERE status='queued' AND run_at <= NOW() ORDER BY run_at, id LIMIT 1 FOR UPDATE SKIP LOCKED");
+            $sql = "SELECT * FROM jobs WHERE status='queued' AND run_at <= NOW() ORDER BY run_at, id LIMIT 1 FOR UPDATE";
+            try { $j = $db->one($sql . (self::$skipLocked ? ' SKIP LOCKED' : '')); }
+            catch (\PDOException $e) {
+                // MySQL 5.7 / MariaDB < 10.6: SKIP LOCKED yok → düz FOR UPDATE (worker.php dosya kilidiyle tek worker çalışır)
+                if (!self::$skipLocked || !str_contains($e->getMessage(), 'SKIP')) throw $e;
+                self::$skipLocked = false; $j = $db->one($sql);
+            }
             if (!$j) return null;
             $db->q("UPDATE jobs SET status='running', locked_at=NOW(), locked_by=?, attempts=attempts+1 WHERE id=?", [$workerId, $j['id']]);
             return $j;

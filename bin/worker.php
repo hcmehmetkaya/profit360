@@ -10,6 +10,7 @@ use Profit360\Core\Mailer;
 use Profit360\Core\Tenant;
 
 $lock = fopen(Config::get('storage') . '/cache/worker.lock', 'c');
+if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) exit(0);   // önceki cron çalışması sürüyor: üst üste binme
 $max = (int)($argv[1] ?? 55);
 $id = gethostname() . ':' . getmypid();
 $start = time();
