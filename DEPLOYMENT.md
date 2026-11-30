@@ -1,5 +1,7 @@
 # PROFIT360 — Kurulum, staging, canlıya geçiş ve geri dönüş
 
+**Alan adları:** canlı `profit.kobifix360.com`, staging `profit-staging.kobifix360.com` (KOBIFIX360 VPS'i, ayrı cPanel hesapları). Adım adım rehber: `docs/STAGING_VPS.md`. Paket: `bash bin/build-release.sh <sürüm>` → `dist/*.zip`; sunucuda `php bin/install.php`.
+
 > Canlı sistemlerde (KOBIFIX360 dahil) hiçbir değişiklik bu belge kapsamında **otomatik yapılmaz**. Her canlı adım açık onayla yürütülür.
 
 ## 1. Gereksinimler

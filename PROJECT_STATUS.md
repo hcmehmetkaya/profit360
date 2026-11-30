@@ -33,8 +33,8 @@
 **Sonuç: 0.5.0, V1.0.0 olarak işaretlenmedi.** Gerçek pazaryeri bağlantısı, gerçek veri doğrulaması, PayTR sandbox ve harici güvenlik testi tamamlanmadan ticari yayın yapılmamalıdır.
 
 ## Açık işler (öncelik sırasıyla)
-1. Kodun kalıcı bir GitHub deposuna gönderilmesi (şu an yalnız bu oturumun yerel deposunda).
-2. Staging sunucusu (VPS; CREATE DATABASE yetkili MySQL kullanıcısı) — sunucu erişimi ve onay gerekir.
+1. ✅ Kod GitHub'da: hcmehmetkaya/profit360.
+2. ⏳ Staging: KOBIFIX360 VPS'i, `profit-staging.kobifix360.com` — kurulum paketi + `bin/install.php` + `docs/STAGING_VPS.md` hazır; kullanıcı kuruluyor (bu ortamdan sunucuya erişim yok). Canlı adres: `profit.kobifix360.com`.
 3. HİKWO: yetkili Trendyol API anahtarı ile bağlantı → `docs/MARKETPLACE_MAPPING.md` varsayımlarının doğrulanması → ≥30 sipariş elle örnekleme.
 4. PayTR sandbox; havale bilgileri (`billing.bank_info`); `support_email`.
 5. Hukuki inceleme (`docs/LEGAL_REVIEW.md`, 30 madde).
