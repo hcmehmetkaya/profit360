@@ -142,6 +142,11 @@ final class SyncService
         }
         unset($cur['job']);
         $this->saveCursor($sid, $cur, null);
+        // Trendyol kargo faturaları → sipariş bazında gerçek kargo hareketleri
+        if ($adapter instanceof Adapters\TrendyolAdapter && in_array($kind, ['full', 'finance'], true)) {
+            try { $stats['cargo_invoices'] = (new CargoInvoiceService($store, $this->db))->expand($adapter); }
+            catch (\Throwable $e) { Log::error('cargo_expand_failed', ['store' => $sid, 'err' => $e->getMessage()]); }
+        }
         // kendini onaran eşleştirme: sipariş gelmeden kaydedilmiş hareketleri bağla
         try { $stats['relinked'] = $ingest->relinkUnmatched()['linked']; } catch (\Throwable $e) { Log::error('relink_failed', ['store' => $sid, 'err' => $e->getMessage()]); }
         $status = $stats['warnings'] ? 'partial' : 'success';

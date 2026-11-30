@@ -189,6 +189,24 @@ final class TrendyolAdapter extends BaseAdapter
         return $r;
     }
 
+    /**
+     * Kargo faturası kalemleri (sipariş bazında gerçek kargo bedeli).
+     * ✅ HİKWO staging'den doğrulandı (2026-12-01): GET /integration/finance/che/sellers/{sid}/cargo-invoice/{faturaNo}/items
+     *    faturaNo = "Kargo Fatura" kesinti hareketinin id'si; size yalnız 500 ya da 1000; yanıt sayfalı:
+     *    {page,size,totalPages,totalElements,content:[{shipmentPackageType,parcelUniqueId,orderNumber,amount,desi}]}
+     * @return array<int, array> ham kalemler
+     */
+    public function fetchCargoInvoiceItems(string $invoiceSerial, int $maxPages = 20): array
+    {
+        $out = []; $page = 0;
+        do {
+            $res = $this->req("/integration/finance/che/sellers/{$this->sid()}/cargo-invoice/" . rawurlencode($invoiceSerial) . '/items', ['page' => $page, 'size' => 500]);
+            foreach ((array)($res['content'] ?? []) as $x) if (is_array($x)) $out[] = $x;
+            $page++;
+        } while ($page < (int)($res['totalPages'] ?? 0) && $page < $maxPages);
+        return $out;
+    }
+
     /** @return NormalizedTransaction[] */
     public function mapFinance(array $x, string $source, array &$warnings = [], ?string $queriedType = null): array
     {

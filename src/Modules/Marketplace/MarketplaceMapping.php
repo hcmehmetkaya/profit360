@@ -40,7 +40,9 @@ final class MarketplaceMapping
             // Trendyol kesinti faturalarının (DeductionInvoices vb.) yanıttaki Türkçe tür ETİKETİ → tür. Açıklama kalıplarından ÖNCE uygulanır.
             // ✅ HİKWO gerçek verisiyle görülen etiketler (2026-12-01). Etiket normalize edilir (küçük harf, aksansız).
             'label_types' => [
-                'kargo fatura' => [T::SHIPPING, false], 'kargo faturasi' => [T::SHIPPING, false],
+                // Kargo faturasının TOPLAMI bilgi amaçlıdır: kargo maliyeti ve nakit etkisi sipariş bazındaki fatura KALEMLERİNDEN gelir
+                // (CargoInvoiceService). Toplam da sayılırsa kargo iki kez düşülürdü.
+                'kargo fatura' => [T::INFO, false], 'kargo faturasi' => [T::INFO, false],
                 'platform hizmet bedeli' => [T::SERVICE_FEE, false], 'az-platform hizmet bedeli' => [T::SERVICE_FEE, false],
                 'az-uluslararasi hizmet bedeli' => [T::SERVICE_FEE, false], 'uluslararasi hizmet bedeli' => [T::SERVICE_FEE, false],
                 'komisyon faturasi' => [T::INFO, false],          // dönemsel komisyon e-faturası: komisyon her SALE hareketinde zaten düşülür
@@ -49,6 +51,7 @@ final class MarketplaceMapping
                 'yanlis urun faturasi' => [T::PENALTY, false], 'kusurlu urun faturasi' => [T::PENALTY, false], 'tedarik edememe' => [T::PENALTY, false],
                 'erken odeme kesinti faturasi' => [T::OTHER_DEDUCTION, false],   // erken ödeme (finansman) kesintisi: gerçek gider
                 'tedarikci faturasi' => [T::OTHER_CREDIT, true],                // kurumsal faturalı siparişlerde Trendyol katkısı — doğrulanmalı
+                'tahsilat fisi' => [T::OTHER_CREDIT, true],                     // anlamı doğrulanmalı → inceleme (kâra girmez)
             ],
             'patterns' => [
                 ['/(iade|donus).{0,40}kargo|kargo.{0,40}(iade|donus)/', T::RETURN_SHIPPING, false],
@@ -144,7 +147,8 @@ final class MarketplaceMapping
     public const TRENDYOL_TR_LABELS = [
         'satis' => 'Sale', 'iade' => 'Return', 'indirim' => 'Discount', 'indirim iptal' => 'DiscountCancel', 'indirim iptali' => 'DiscountCancel',
         'kupon' => 'Coupon', 'kupon iptal' => 'CouponCancel', 'kupon iptali' => 'CouponCancel',
-        'odeme' => 'PaymentOrder', 'odeme emri' => 'PaymentOrder', 'stopaj' => 'Stoppage', 'kesinti faturasi' => 'DeductionInvoices',
+        'odeme' => 'PaymentOrder', 'odeme emri' => 'PaymentOrder', 'stopaj' => 'Stoppage', 'e-ticaret stopaji' => 'Stoppage', 'e ticaret stopaji' => 'Stoppage',
+        'kesinti faturasi' => 'DeductionInvoices',
     ];
 
     public static function canonicalTrendyolType(string $label): ?string

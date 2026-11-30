@@ -1,7 +1,10 @@
 > **Gerçek veri doğrulaması (HİKWO, 2026-12-01):**
 > - ✅ Trendyol finans yanıtında `transactionType` yerelleştirilmiş (Türkçe) gelir: "Satış", "İndirim", "Kupon". Sınıflandırma sorgulanan İngilizce türe göre yapılır.
 > - ✅ Satıcı kuponu sipariş kaleminde değil, hakedişte "Kupon" kesintisi olarak gelir → PE-1.1.0 satıcı gelirini hakedişten alır.
-> - ⏳ commissionAmount KDV dahil mi, DeductionInvoices açıklamaları, stopaj ve ödeme kayıtları: yeniden senkron sonrası doğrulanacak.
+> - ✅ Satırdaki `amount`/`price` ve `discount` BİRİM başınadır (sipariş 11892951781, Trendyol paneliyle karşılaştırıldı).
+> - ✅ Kesinti faturaları yanıtta Türkçe tür etiketi taşır (Platform Hizmet Bedeli, Kargo Fatura, Komisyon Faturası, Virman Ödemesi, E-ticaret Stopajı, Termin Gecikme Bedeli, …) → `label_types`.
+> - ✅ Kargo faturası kalemleri: `GET /integration/finance/che/sellers/{sid}/cargo-invoice/{faturaNo}/items?page=0&size=500` (size yalnız 500/1000) → `{content:[{shipmentPackageType, parcelUniqueId, orderNumber, amount, desi}]}`.
+> - ⏳ commissionAmount KDV dahil mi; kargo kalemi KDV dahil mi (fatura toplamıyla otomatik doğrulanıyor).
 
 # Pazaryeri veri eşlemesi (Trendyol · Hepsiburada)
 

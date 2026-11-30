@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.5.9] — 2026-12-01 · Sipariş bazında gerçek kargo (Trendyol kargo faturası kalemleri)
+- **Yeni:** Trendyol kargo faturaları (`/cargo-invoice/{fatura}/items`, HİKWO staging'den doğrulandı) sipariş bazında gerçek kargo / iade kargo hareketlerine ayrılır. Faturası gelen siparişte kargo tahmini yerine gerçek tutar kullanılır. Her senkronda otomatik; elle: `bin/expand-cargo.php`.
+- Kargo faturası toplamı bilgi amaçlı kaydedilir (kargo iki kez sayılmaz). Kalemlerin KDV durumu fatura toplamıyla karşılaştırılarak doğrulanır; uymazsa inceleme.
+- **Düzeltme:** "E-ticaret Stopajı" etiketi stopaj olarak tanınır (0.5.8'in yeniden sınıflandırması bunu "diğer kesinti" yapıyordu). "Tahsilat Fişi" incelemeye düşer.
+
 ## [0.5.8] — 2026-12-01 · Trendyol kesinti faturası türleri
 - **Düzeltme:** kesinti faturaları açıklama metnine göre değil Trendyol'un tür etiketine göre sınıflanır. Önceden "Platform Hizmet Bedeli" ve "Yanlış Ürün Faturası" kargo sayılıyordu.
 - **Yeni tür INFO (bilgi amaçlı):** "Komisyon Faturası" (komisyon zaten her satıştan düşülür; kâra eklense iki kez sayılırdı) ve "Virman Ödemesi" kâra ve hakediş hesaplarına girmez.

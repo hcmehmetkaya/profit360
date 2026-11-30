@@ -245,7 +245,7 @@ final class MarketplaceAdapterTest extends TestCase
         $a = $this->ty(new FakeHttpClient()); $w = [];
         $cases = [
             ['Platform Hizmet Bedeli', 'Teknolojik altyapı giderleri ve sistem işletimi için her bir gönderi', 'SERVICE_FEE'],
-            ['Kargo Fatura', 'Kargo taşıma işlemini kargo firmaları yaptığından/yaptırdığı', 'SHIPPING'],
+            ['Kargo Fatura', 'Kargo taşıma işlemini kargo firmaları yaptığından/yaptırdığı', 'INFO'],   // kalemlere ayrılır
             ['Yanlış Ürün Faturası', 'Yanlış ürün gönderimi sebebiyle tarafınıza yansıtılan tazmin', 'PENALTY'],
             ['Komisyon Faturası', '01 Kasım - 07 Kasım arası Trendyol hakediş tutarı', 'INFO'],
             ['Virman Ödemesi', 'Kargo Virmanı - İşbu virman', 'INFO'],
