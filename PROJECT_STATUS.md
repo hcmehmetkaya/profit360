@@ -1,25 +1,42 @@
 # PROFIT360 — Proje durumu
 
-**Güncelleme:** 2026-11-30 · **Hedef sürüm:** V0.5.0 (ticari MVP adayı) · **Durum:** geliştirme — paralel iş akışları çalışıyor
+**Güncelleme:** 2026-11-30 · **Sürüm:** 0.5.0 (ticari MVP adayı) · **Sonraki:** V0.9.0 Release Candidate
 
 ## Oturum kesilirse buradan devam
-1. `cd /home/user/profit360 && git log --oneline | head` — son durum.
-2. Paralel iş akışları ayrı git worktree dallarında geliştirildi ve `main`'e birleştirilir (aşağıdaki tablo). Birleştirilmemiş dal varsa: `git branch -a` → dalı `main`'e merge et → `vendor/bin/phpunit` → çakışmaları çöz.
-3. Yerel ortam: MariaDB (`mysqld_safe &`, kullanıcı `p360/p360dev`), `php bin/migrate.php`, testler `vendor/bin/phpunit` (paralel çalıştırmada `P360_TEST_PREFIX=p360_x_`).
-4. Sıradaki adım her zaman "Açık işler" listesinin en üstündeki maddedir.
+1. `cd /home/user/profit360 && git log --oneline | head` — tüm iş akışları `main`'e birleştirildi.
+2. Yerel ortam: MariaDB (`mkdir -p /run/mysqld && chown mysql /run/mysqld && mysqld_safe &`, kullanıcı `p360/p360dev`), `composer install`, `cp config/config.example.php config/config.php` (geliştirme değerleri), `php bin/migrate.php`, `cd frontend && npm ci && npm run build`.
+3. Çalıştır: `php -S 127.0.0.1:8090 -t public public/index.php` → `/` satış sitesi, `/app` panel. Kuyruk: `php bin/worker.php 30`.
+4. Test: `vendor/bin/phpunit` (138 yeşil), tarayıcı: `node tests/e2e-smoke.js <çıktı-klasörü>` (sunucu açıkken).
+5. Sıradaki iş: aşağıdaki "Açık işler" listesinin ilk maddesi.
 
-## İş akışları
-| Akış | Kapsam | Durum |
+## Ticari yayın kabul kriterleri (V1.0.0)
+| Kriter | Durum | Kanıt / eksik |
 |---|---|---|
-| Çekirdek (ana) | Core, Platform (kimlik/firma/RBAC), Billing hakları, Profit Engine, Pricing Engine, şema, testler | ✅ main |
-| A · Pazaryeri | Stores, Marketplace (Trendyol, Hepsiburada), Ingest, Imports | ⏳ worktree |
-| B · Alan modülleri | Catalog/maliyet, Orders, Expenses, Pricing API, Alerts, Onboarding | ⏳ worktree |
-| C · Analitik | Dashboard, 20 rapor, dışa aktarma, Settlements | ⏳ worktree |
-| D · Ticari | Billing (manuel/PayTR/kupon), Super Admin, Destek, KVKK, Demo, KOBIFIX360 entegrasyonu, yedekleme | ⏳ worktree |
-| E · Panel | React SPA (tüm ekranlar + admin) | ⏳ worktree |
-| F · Satış sitesi | Pazarlama sayfaları, hukuki taslaklar, SEO | ⏳ worktree |
+| Kullanıcı kayıt olabiliyor | ✅ | SecurityTest, e2e |
+| Firma oluşturabiliyor | ✅ | ayrı DB + deneme |
+| En az bir pazaryerini **gerçek API** üzerinden bağlayabiliyor | ⚠️ kod hazır, **gerçek bağlantı yapılmadı** | HİKWO Trendyol anahtarıyla staging'de doğrulanmalı |
+| Gerçek siparişlerini aktarabiliyor | ⚠️ fixture ile test edildi | aynı |
+| Ürün maliyetlerini girebiliyor | ✅ | manuel, toplu, Excel, tarihsel |
+| Sipariş kârlılığını hesaplayabiliyor | ✅ (motor) / ⚠️ (gerçek veri) | elle hesaplanmış testler; gerçek siparişte ≥30 örnek doğrulama bekliyor |
+| Ürün kârlılığını görüntüleyebiliyor | ✅ | rapor + ürün ekranı |
+| Finansal rapor alabiliyor | ✅ | 20 rapor, CSV/XLSX/PDF |
+| Abonelik satın alabiliyor / doğrulanmış manuel ödemeyle aktive | ✅ manuel / ⚠️ PayTR | PayTR sandbox ödemesi bekliyor |
+| Paket limitleri uygulanıyor | ✅ | backend testleri (402) |
+| Super Admin ile müşteriler yönetilebiliyor | ✅ | AdminTest |
+| Tenant izolasyon testleri başarılı | ✅ | SecurityTest + modül testleri |
+| Finansal hesaplama testleri başarılı | ✅ | ProfitEngineTest, PricingEngineTest |
+| İade, iptal, maliyet değişikliği testleri | ✅ | ProfitEngine + Persistence |
+| Kritik güvenlik açığı yok | ⚠️ | iç tarama temiz; harici sızma testi + bağımlılık taraması yapılmadı |
+| Yedekleme ve geri yükleme çalışıyor | ✅ yerel / ⚠️ staging | BackupTest; staging tatbikatı bekliyor |
+| Canlıya geçiş ve geri dönüş prosedürleri | ✅ | DEPLOYMENT.md |
 
-## Açık işler
-1. İş akışlarını birleştir, uçtan uca test.
-2. Staging kurulumu (sunucu erişimi gerekir — kullanıcı onayı).
-3. HİKWO gerçek Trendyol API anahtarıyla doğrulama (yetkili erişim gerekir).
+**Sonuç: 0.5.0, V1.0.0 olarak işaretlenmedi.** Gerçek pazaryeri bağlantısı, gerçek veri doğrulaması, PayTR sandbox ve harici güvenlik testi tamamlanmadan ticari yayın yapılmamalıdır.
+
+## Açık işler (öncelik sırasıyla)
+1. Kodun kalıcı bir GitHub deposuna gönderilmesi (şu an yalnız bu oturumun yerel deposunda).
+2. Staging sunucusu (VPS; CREATE DATABASE yetkili MySQL kullanıcısı) — sunucu erişimi ve onay gerekir.
+3. HİKWO: yetkili Trendyol API anahtarı ile bağlantı → `docs/MARKETPLACE_MAPPING.md` varsayımlarının doğrulanması → ≥30 sipariş elle örnekleme.
+4. PayTR sandbox; havale bilgileri (`billing.bank_info`); `support_email`.
+5. Hukuki inceleme (`docs/LEGAL_REVIEW.md`, 30 madde).
+6. Yük testi (BUSINESS ölçeği), `composer audit`, `npm audit`, harici sızma testi.
+7. Bilinen hatalar: docs/releases/v0.5.0.md.
