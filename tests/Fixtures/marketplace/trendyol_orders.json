@@ -1,0 +1,96 @@
+{
+  "page": 0,
+  "size": 200,
+  "totalPages": 1,
+  "totalElements": 2,
+  "content": [
+    {
+      "shipmentPackageId": 3001001,
+      "orderNumber": "10512345678",
+      "orderDate": 1795185000000,
+      "lastModifiedDate": 1795425000000,
+      "shipmentPackageStatus": "Delivered",
+      "currencyCode": "TRY",
+      "customerFirstName": "Ayşe",
+      "customerLastName": "Yılmaz",
+      "customerEmail": "pf+12345@trendyolmail.com",
+      "identityNumber": "11111111111",
+      "shipmentAddress": {
+        "id": 77,
+        "firstName": "Ayşe",
+        "lastName": "Yılmaz",
+        "fullName": "Ayşe Yılmaz",
+        "address1": "Moda Cad. No:5 D:3",
+        "fullAddress": "Moda Cad. No:5 D:3 Kadıköy İstanbul",
+        "city": "İstanbul",
+        "district": "Kadıköy",
+        "phone": "05321234567",
+        "postalCode": "34710",
+        "countryCode": "TR"
+      },
+      "invoiceAddress": { "fullName": "Ayşe Yılmaz", "city": "İstanbul", "address1": "Moda Cad. No:5", "taxNumber": "1234567890" },
+      "cargoProviderName": "Trendyol Express Marketplace",
+      "cargoTrackingNumber": 7330000000001,
+      "grossAmount": 398.8,
+      "totalDiscount": 20.0,
+      "totalPrice": 378.8,
+      "packageHistories": [
+        { "createdDate": 1795185000000, "status": "Created" },
+        { "createdDate": 1795258800000, "status": "Shipped" },
+        { "createdDate": 1795425000000, "status": "Delivered" }
+      ],
+      "lines": [
+        {
+          "id": 9001,
+          "productName": "Seramik Kupa 350 ml",
+          "barcode": "8680000000011",
+          "merchantSku": "KUPA-001",
+          "quantity": 2,
+          "price": 149.9,
+          "amount": 299.8,
+          "discount": 20.0,
+          "lineSellerDiscount": 15.0,
+          "lineTyDiscount": 5.0,
+          "currencyCode": "TRY",
+          "productColor": "Beyaz",
+          "productSize": "Tek Ebat",
+          "orderLineItemStatusName": "Delivered"
+        },
+        {
+          "id": 9002,
+          "productName": "Porselen Tabak",
+          "barcode": "8680000000028",
+          "stockCode": "merchantSku",
+          "merchantSku": "",
+          "quantity": 1,
+          "price": 99.0,
+          "lineGrossAmount": 99.0,
+          "lineSellerDiscount": 0,
+          "lineTyDiscount": 0,
+          "orderLineItemStatusName": "Delivered"
+        }
+      ]
+    },
+    {
+      "id": 3001002,
+      "orderNumber": "10512345999",
+      "orderDate": 1795334400000,
+      "status": "Cancelled",
+      "shipmentAddress": { "fullName": "Mehmet Demir", "city": "İzmir", "district": "Bornova", "phone": "05329876543", "address1": "Ege Mah." },
+      "cargoProviderName": "Yurtiçi Kargo Marketplace",
+      "lines": [
+        {
+          "id": 9101,
+          "productName": "Seramik Kupa 350 ml",
+          "barcode": "8680000000011",
+          "merchantSku": "KUPA-001",
+          "quantity": 1,
+          "price": 149.9,
+          "amount": 149.9,
+          "discount": 10.0,
+          "orderLineItemStatusName": "Cancelled"
+        }
+      ]
+    }
+  ]
+}
