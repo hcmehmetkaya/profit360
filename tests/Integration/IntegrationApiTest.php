@@ -247,4 +247,25 @@ final class IntegrationApiTest extends ApiTestCase
         [$st] = $this->signed($k, 'GET', '/api/integration/v1/profit/summary', null, ['date_from' => 'dün']);
         $this->assertSame(422, $st);
     }
+
+    /** Uçtan uca: KOBIFIX360 imzalı toplu veri → GERÇEK ürün ve maliyet işleyicileri → firma veritabanı. */
+    public function testKobifixBatchThroughRealCatalogHandlers(): void
+    {
+        \Profit360\Core\App::resetForTests(); \Profit360\Core\App::get();   // önceki testteki sahte işleyiciyi temizle
+        $this->assertInstanceOf(\Profit360\Modules\Catalog\Imports\ProductImportHandler::class, ImportRegistry::get('products'));
+        [$o, $j, $k] = $this->setupKey('owner@int-real.test', 'Gerçek İşleyici');
+        [$st, $r] = $this->signed($k, 'POST', '/api/integration/v1/products', ['items' => [['sku' => 'KFX-9', 'barcode' => '8690000000099', 'name' => 'Entegre Ürün', 'kobifix_product_id' => '991']]]);
+        $this->assertSame(200, $st, json_encode($r, JSON_UNESCAPED_UNICODE));
+        $this->assertSame(0, $r['stats']['errors'], json_encode($r, JSON_UNESCAPED_UNICODE));
+        [$st, $r] = $this->signed($k, 'POST', '/api/integration/v1/costs', ['items' => [['sku' => 'KFX-9', 'purchase' => '123,45']]]);
+        $this->assertSame(200, $st, json_encode($r, JSON_UNESCAPED_UNICODE));
+        $this->assertSame(0, $r['stats']['errors'], json_encode($r, JSON_UNESCAPED_UNICODE));
+        $this->inTenant($j['company_id'], function ($db) {
+            $p = $db->one("SELECT * FROM products WHERE sku='KFX-9'");
+            $this->assertSame('991', $p['kobifix_product_id']);
+            $cv = $db->one("SELECT * FROM cost_versions WHERE product_id=?", [$p['id']]);
+            $this->assertSame(12345, (int)$cv['total']);
+            $this->assertSame('kobifix', $cv['source']);
+        });
+    }
 }
