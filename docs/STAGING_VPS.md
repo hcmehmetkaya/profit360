@@ -49,13 +49,12 @@ phpMyAdmin ana sayfasındaki **"Server version"** değerini not edin.
 - **Email Deliverability** → `profit360.app` için önerilen **SPF** ve **DKIM** kayıtlarını alan adı firmanızın DNS paneline ekleyin (cPanel "Manage" altında tam değerleri gösterir). Bu olmadan doğrulama e-postaları spam'e düşer.
 
 ## 5) Paketi yükle ve staging alt alan adını bağla
-1. cPanel → **Domains → Create A New Domain** → `staging.profit360.app` (Document Root önerileni bırakın: `staging.profit360.app`).
-2. **File Manager** → ev dizini (`/home/profit360`) → **Upload** → `profit360-0.5.2-staging.zip` → sağ tık **Extract** → çıkan `profit360-0.5.2-staging` klasörünü **Rename** ile `staging` yapın.
-3. cPanel → **Terminal** (yoksa WHM → Packages → Feature Manager → "Terminal"):
-```bash
-cd ~ && rm -rf ~/staging.profit360.app && ln -s ~/staging/public ~/staging.profit360.app
-```
-(Web'e yalnız `public/` açılır; kod, yapılandırma ve yüklenen dosyalar dışarıda kalır.)
+1. cPanel → **Domains → Create A New Domain** → `staging.profit360.app`.
+2. **File Manager** → **ev dizini** (`/home/profit360`, `public_html`'in DIŞI) → **Upload** → `profit360-0.5.2-staging.zip` → sağ tık **Extract** → çıkan klasörü **Rename** ile `staging` yapın.
+   ⚠️ Paketi `public_html` ya da onun içindeki bir klasöre AÇMAYIN: yapılandırma ve kaynak kod web'e açılır.
+3. cPanel → **Domains** → `staging.profit360.app` → **Yönet (Manage)** → **Belge kökü (Document Root)**: `staging/public` → **Güncelle**.
+   (Web'e yalnız `public/` açılır; kod, yapılandırma ve yüklenen dosyalar dışarıda kalır.)
+4. cPanel'in otomatik açtığı boş `public_html/staging.profit360.app` klasörünü silin.
 
 ## 6) SSL
 cPanel → **SSL/TLS Status** → **Run AutoSSL** → `profit360.app`, `www`, `staging`, `mail` yeşil kilit. (DNS yayılmadan AutoSSL başarısız olur; 1. adımı bekleyin.)
@@ -98,7 +97,7 @@ Not: staging'de `robots.txt` arama motorlarını zaten engeller.
 ## Sorun olursa
 - **"veritabanı oluşturma yetkisi yok"** → 3. adımdaki GRANT'ı tekrar çalıştırın (`p360s\_%` ters bölüyle).
 - **Beyaz sayfa / 500** → File Manager → `staging/storage/logs/` → son `app-*.log` dosyasının son satırlarını bana yapıştırın (hassas alanlar otomatik temizlenir).
-- **Geri alma** → `~/staging` ve `~/staging.profit360.app` bağlantısını silin, phpMyAdmin'de `p360s_` önekli veritabanlarını kaldırın. KOBIFIX360 hiçbir adımda etkilenmez.
+- **Geri alma** → `~/staging` klasörünü silin, phpMyAdmin'de `p360s_` önekli veritabanlarını kaldırın. KOBIFIX360 hiçbir adımda etkilenmez.
 
 ## Canlıya geçiş (staging + HİKWO pilotu doğrulandıktan sonra)
-Aynı adımlar: yeni paket → `~/production`; `ln -s ~/production/public ~/public_html` (önce `public_html`'i yedekleyin); veritabanı kullanıcısı `profit360_prod` + `GRANT ALL PRIVILEGES ON \`p360\_%\`.*`; sihirbazda ortam `production`, adres `https://profit360.app`, önek `p360_`. Ayrıntı: DEPLOYMENT.md.
+Aynı adımlar: yeni paket → `~/production`; cPanel → Domains → `profit360.app` belge kökü `production/public` (ana alan adında değiştirilemiyorsa: `public_html`'i yedekleyip `ln -s ~/production/public ~/public_html`); veritabanı kullanıcısı `profit360_prod` + `GRANT ALL PRIVILEGES ON \`p360\_%\`.*`; sihirbazda ortam `production`, adres `https://profit360.app`, önek `p360_`. Ayrıntı: DEPLOYMENT.md.
