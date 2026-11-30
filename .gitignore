@@ -6,6 +6,7 @@
 /storage/exports/*
 /storage/uploads/*
 /storage/cache/*
+/storage/backups/
 !/storage/**/.gitkeep
 .env
 *.log

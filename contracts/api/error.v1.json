@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/api/error.v1.json",
+  "title": "Hata yanıtı (tüm /api uçları)",
+  "description": "401 invalid_signature (reason: missing_headers | timestamp_out_of_window | bad_nonce | bad_signature_format | unknown_key | signature_mismatch | replayed_nonce | company_unavailable), 401 invalid_sso_token (reason: format | signature | payload | expired | ttl_too_long | missing_* | tenant_format | email | replayed), 402 plan_limit, 403 forbidden, 409 tenant_already_linked, 413 batch_too_large, 422 validation_failed, 423 company_suspended, 429 rate_limited, 503 handler_unavailable | maintenance.",
+  "type": "object",
+  "required": ["error"],
+  "properties": {
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string", "description": "Türkçe, kullanıcıya gösterilebilir" },
+        "reason": { "type": "string" },
+        "fields": { "type": "object", "additionalProperties": { "type": "string" } },
+        "retry_after": { "type": "integer" },
+        "max_items": { "type": "integer" }
+      }
+    }
+  }
+}

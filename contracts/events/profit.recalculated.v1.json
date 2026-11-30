@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/events/profit.recalculated.v1.json",
+  "title": "profit.recalculated.v1",
+  "description": "ProfitService::recalculateOrders en az bir siparişin hesabını değiştirdiğinde yayınlar (mevcut üretici: src/Modules/ProfitEngine/ProfitService.php). days: etkilenen 'YYYY-MM-DD|store_id' çiftleri (daily_summary yeniden kuruldu).",
+  "type": "object",
+  "required": ["orders", "reason", "days"],
+  "properties": {
+    "orders": { "type": "integer", "minimum": 1, "description": "yeni sürüm yazılan sipariş sayısı" },
+    "reason": { "type": "string", "maxLength": 60, "description": "sync | cost_change | rule_change | manual | correction | nightly | demo_seed ..." },
+    "days": { "type": "array", "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|\\d+$" } }
+  },
+  "additionalProperties": true
+}

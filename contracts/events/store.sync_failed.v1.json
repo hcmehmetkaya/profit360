@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/events/store.sync_failed.v1.json",
+  "title": "store.sync_failed.v1",
+  "description": "Pazaryeri senkronizasyonu başarısız olduğunda. message hassas veri (anahtar, token) İÇERMEZ (Core\\Log::redact). Tüketiciler: Alerts (store_disconnected / sync_failed), Super Admin integration_events.",
+  "type": "object",
+  "required": ["store_id", "marketplace", "kind", "error_code", "message"],
+  "properties": {
+    "store_id": { "type": "integer" },
+    "marketplace": { "type": "string" },
+    "sync_run_id": { "type": ["integer", "null"] },
+    "kind": { "type": "string", "enum": ["orders", "finance", "products", "full", "test"] },
+    "error_code": { "type": "string", "description": "auth_failed | rate_limited | timeout | upstream_error | parse_error | unknown" },
+    "message": { "type": "string", "maxLength": 1000 },
+    "consecutive_failures": { "type": "integer", "minimum": 1 },
+    "will_retry": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}
