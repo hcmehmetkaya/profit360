@@ -201,7 +201,7 @@ final class TrendyolAdapter extends BaseAdapter
         $credit = $this->money($x['credit'] ?? 0, $warnings); $debt = $this->money($x['debt'] ?? 0, $warnings);
         $net = $credit - $debt;
         $desc = self::clean($x['description'] ?? null, 500);
-        [$type, $review, $invert] = MarketplaceMapping::classify($this->map, $kind, (string)$desc, $net);
+        [$type, $review, $invert] = MarketplaceMapping::classify($this->map, $kind, (string)$desc, $net, $rawType);
         $amount = $invert ? -$net : $net;
         $txDate = self::dt($x['transactionDate'] ?? null) ?? date('Y-m-d H:i:s');
         $due = ($d = self::dt($x['paymentDate'] ?? null)) ? substr($d, 0, 10) : null;

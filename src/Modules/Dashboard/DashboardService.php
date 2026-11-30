@@ -169,7 +169,7 @@ final class DashboardService
         $db = Database::tenant();
         $p = [$f->from, $f->to];
         $exp = $db->all("SELECT t.due_date d, COALESCE(SUM(t.amount),0) a, COALESCE(SUM(IF(t.is_paid=0, t.amount, 0)),0) u, COUNT(*) n FROM fin_transactions t
-            WHERE t.due_date BETWEEN ? AND ? AND t.type<>'PAYMENT'" . $f->storeSql('t.store_id', $p) . " GROUP BY t.due_date", $p);
+            WHERE t.due_date BETWEEN ? AND ? AND t.type NOT IN ('PAYMENT','INFO')" . $f->storeSql('t.store_id', $p) . " GROUP BY t.due_date", $p);
         $rec = Metrics::receivedPayouts($f, 'day');
         $map = [];
         foreach ($exp as $r) $map[$r['d']] = ['expected' => (int)$r['a'], 'unpaid' => (int)$r['u'], 'count' => (int)$r['n']];

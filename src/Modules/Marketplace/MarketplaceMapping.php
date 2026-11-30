@@ -37,6 +37,19 @@ final class MarketplaceMapping
                 'CashAdvance' => ['type' => null], 'WireTransfer' => ['type' => null], 'IncomingTransfer' => ['type' => null],
                 'ReturnInvoice' => ['type' => null], 'CommissionAgreementInvoice' => ['type' => null], 'FinancialItem' => ['type' => null],
             ],
+            // Trendyol kesinti faturalarının (DeductionInvoices vb.) yanıttaki Türkçe tür ETİKETİ → tür. Açıklama kalıplarından ÖNCE uygulanır.
+            // ✅ HİKWO gerçek verisiyle görülen etiketler (2026-12-01). Etiket normalize edilir (küçük harf, aksansız).
+            'label_types' => [
+                'kargo fatura' => [T::SHIPPING, false], 'kargo faturasi' => [T::SHIPPING, false],
+                'platform hizmet bedeli' => [T::SERVICE_FEE, false], 'az-platform hizmet bedeli' => [T::SERVICE_FEE, false],
+                'az-uluslararasi hizmet bedeli' => [T::SERVICE_FEE, false], 'uluslararasi hizmet bedeli' => [T::SERVICE_FEE, false],
+                'komisyon faturasi' => [T::INFO, false],          // dönemsel komisyon e-faturası: komisyon her SALE hareketinde zaten düşülür
+                'virman odemesi' => [T::INFO, false],             // hesaplar arası transfer (ör. kargo virmanı)
+                'termin gecikme bedeli' => [T::PENALTY, false], 'eksik urun faturasi' => [T::PENALTY, false],
+                'yanlis urun faturasi' => [T::PENALTY, false], 'kusurlu urun faturasi' => [T::PENALTY, false], 'tedarik edememe' => [T::PENALTY, false],
+                'erken odeme kesinti faturasi' => [T::OTHER_DEDUCTION, false],   // erken ödeme (finansman) kesintisi: gerçek gider
+                'tedarikci faturasi' => [T::OTHER_CREDIT, true],                // kurumsal faturalı siparişlerde Trendyol katkısı — doğrulanmalı
+            ],
             'patterns' => [
                 ['/(iade|donus).{0,40}kargo|kargo.{0,40}(iade|donus)/', T::RETURN_SHIPPING, false],
                 ['/kargo|gonderi|tasima|desi/', T::SHIPPING, false],
@@ -106,7 +119,7 @@ final class MarketplaceMapping
      * Ham tür (+ açıklama) → [TxType, needs_review, invert].
      * $sign: ham tutarın satıcı açısından işareti (bilinmeyen türde OTHER_DEDUCTION/OTHER_CREDIT seçimi için).
      */
-    public static function classify(array $map, string $rawType, string $text, int $sign): array
+    public static function classify(array $map, string $rawType, string $text, int $sign, ?string $label = null): array
     {
         $entry = $map['finance_types'][$rawType] ?? null;
         if ($entry === null) {
@@ -114,6 +127,8 @@ final class MarketplaceMapping
         }
         $usePatterns = $entry === null ? !empty($map['patterns']) && empty($map['finance_types_exclusive']) : !empty($entry['patterns']);
         if ($entry !== null && !empty($entry['type'])) return [$entry['type'], (bool)($entry['review'] ?? false), (bool)($entry['invert'] ?? false)];
+        // yanıttaki tür etiketi (ör. "Platform Hizmet Bedeli") açıklama kalıplarından daha güvenilirdir
+        if ($label !== null && ($lt = $map['label_types'][trim(preg_replace('/\s+/', ' ', self::norm($label)))] ?? null)) return [$lt[0], (bool)$lt[1], false];
         if ($usePatterns) {
             $norm = self::norm($text);
             foreach ($map['patterns'] ?? [] as [$re, $type, $review]) if (preg_match($re, $norm)) return [$type, (bool)$review, $type === T::PAYMENT && $sign < 0];

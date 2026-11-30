@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## [0.5.8] — 2026-12-01 · Trendyol kesinti faturası türleri
+- **Düzeltme:** kesinti faturaları açıklama metnine göre değil Trendyol'un tür etiketine göre sınıflanır. Önceden "Platform Hizmet Bedeli" ve "Yanlış Ürün Faturası" kargo sayılıyordu.
+- **Yeni tür INFO (bilgi amaçlı):** "Komisyon Faturası" (komisyon zaten her satıştan düşülür; kâra eklense iki kez sayılırdı) ve "Virman Ödemesi" kâra ve hakediş hesaplarına girmez.
+- Ceza / tazmin türleri: Termin Gecikme Bedeli, Eksik / Yanlış / Kusurlu Ürün Faturası, Tedarik Edememe.
+- `bin/reclassify-finance.php`: kayıtlı hareketleri API'ye gitmeden yeni kurallarla yeniden sınıflar.
+- Kargo keşif komutu: 400 hata metnini ve parametre denemelerini gösterir.
+
 ## [0.5.7] — 2026-12-01 · Finans–sipariş eşleşmesi ve yeniden işleme
 - **Kritik düzeltme:** HİKWO verisinde 8.608 satış hareketinden yalnız 6'sı siparişine bağlıydı (1.512 sipariş numarası iki tarafta ortak olduğu halde). Her senkron sonunda bağlanmamış hareketler toplu olarak yeniden eşleştirilir (tek paket: sipariş no; çok paket: barkod). Eşleşen siparişlerin kârı yeniden hesaplanır.
 - `bin/reprocess-orders.php`: kayıtlı siparişleri saklanan ham Trendyol verisinden güncel kurallarla yeniden işler (0.5.6 birim fiyat/indirim düzeltmesi eski siparişlere uygulanır, ürün satış fiyatları düzelir).

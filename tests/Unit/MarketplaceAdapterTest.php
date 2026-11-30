@@ -238,4 +238,24 @@ final class MarketplaceAdapterTest extends TestCase
         $coupon = $a->mapFinance(['id' => 'f2', 'transactionType' => 'Kupon', 'credit' => 0, 'debt' => 10.0, 'transactionDate' => 1796000000000], 'trendyol.settlement', $w);
         $this->assertSame(['COUPON', -1000], [$coupon[0]->type, $coupon[0]->amount]);
     }
+
+    /** HİKWO gerçek kesinti faturası etiketleri (2026-12-01): açıklama kalıbı değil, Trendyol'un tür etiketi esas alınır. */
+    public function testTrendyolDeductionInvoiceLabels(): void
+    {
+        $a = $this->ty(new FakeHttpClient()); $w = [];
+        $cases = [
+            ['Platform Hizmet Bedeli', 'Teknolojik altyapı giderleri ve sistem işletimi için her bir gönderi', 'SERVICE_FEE'],
+            ['Kargo Fatura', 'Kargo taşıma işlemini kargo firmaları yaptığından/yaptırdığı', 'SHIPPING'],
+            ['Yanlış Ürün Faturası', 'Yanlış ürün gönderimi sebebiyle tarafınıza yansıtılan tazmin', 'PENALTY'],
+            ['Komisyon Faturası', '01 Kasım - 07 Kasım arası Trendyol hakediş tutarı', 'INFO'],
+            ['Virman Ödemesi', 'Kargo Virmanı - İşbu virman', 'INFO'],
+            ['AZ-Uluslararası Hizmet Bedeli', 'Mikro ihracat siparişleri için gönderi başına', 'SERVICE_FEE'],
+            ['Erken Ödeme Kesinti Faturası', 'Erken Ödeme Kesintisi 10101733', 'OTHER_DEDUCTION'],
+        ];
+        foreach ($cases as $i => [$label, $desc, $expected]) {
+            $t = $a->mapFinance(['id' => "D$i", 'transactionType' => $label, 'description' => $desc, 'credit' => 0, 'debt' => 12.0, 'transactionDate' => 1796000000000], 'trendyol.otherfinancial', $w, 'DeductionInvoices')[0];
+            $this->assertSame($expected, $t->type, $label);
+            $this->assertFalse($t->needsReview, $label);
+        }
+    }
 }

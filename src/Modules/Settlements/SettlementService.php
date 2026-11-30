@@ -38,7 +38,7 @@ final class SettlementService
         $db = self::db();
         $db->q("UPDATE payouts p
             LEFT JOIN (SELECT t.store_id, t.payment_ref, SUM(t.amount) s FROM fin_transactions t
-                       WHERE t.type<>'PAYMENT' AND t.payment_ref IS NOT NULL GROUP BY t.store_id, t.payment_ref) e ON e.store_id=p.store_id AND e.payment_ref=p.payment_ref
+                       WHERE t.type NOT IN ('PAYMENT','INFO') AND t.payment_ref IS NOT NULL GROUP BY t.store_id, t.payment_ref) e ON e.store_id=p.store_id AND e.payment_ref=p.payment_ref
             SET p.expected_amount = e.s,
                 p.difference = IF(e.s IS NULL, NULL, p.amount - e.s),
                 p.status = CASE WHEN e.s IS NULL THEN 'unmatched' WHEN ABS(p.amount - e.s) <= ? THEN 'matched' ELSE 'difference' END,
@@ -60,7 +60,7 @@ final class SettlementService
         $db = self::db(); $today = date('Y-m-d');
         $p = [$today, $today];
         $byStoreOpen = $db->all("SELECT t.store_id, COALESCE(SUM(IF(t.due_date >= ?, t.amount, 0)),0) expected, COALESCE(SUM(IF(t.due_date < ?, t.amount, 0)),0) overdue
-            FROM fin_transactions t WHERE t.is_paid=0 AND t.type<>'PAYMENT' AND t.due_date IS NOT NULL" . $f->storeSql('t.store_id', $p) . " GROUP BY t.store_id", $p);
+            FROM fin_transactions t WHERE t.is_paid=0 AND t.type NOT IN ('PAYMENT','INFO') AND t.due_date IS NOT NULL" . $f->storeSql('t.store_id', $p) . " GROUP BY t.store_id", $p);
         $p = [$f->from, $f->to];
         $byStorePay = $db->all("SELECT po.store_id, COALESCE(SUM(po.amount),0) received, COALESCE(SUM(IF(po.status='difference', po.difference, 0)),0) diff,
                 SUM(po.status='difference') diff_n, SUM(po.status='unmatched') unmatched_n
@@ -71,7 +71,7 @@ final class SettlementService
               AND NOT EXISTS (SELECT 1 FROM payouts x WHERE x.store_id=t.store_id AND x.payment_ref=t.payment_ref) GROUP BY t.store_id", $p);
         $p = [$today];
         $upcoming = $db->all("SELECT t.due_date d, COALESCE(SUM(t.amount),0) a, COUNT(*) n FROM fin_transactions t
-            WHERE t.due_date >= ? AND t.is_paid=0 AND t.type<>'PAYMENT'" . $f->storeSql('t.store_id', $p) . " GROUP BY t.due_date ORDER BY t.due_date LIMIT 60", $p);
+            WHERE t.due_date >= ? AND t.is_paid=0 AND t.type NOT IN ('PAYMENT','INFO')" . $f->storeSql('t.store_id', $p) . " GROUP BY t.due_date ORDER BY t.due_date LIMIT 60", $p);
         $p = [];
         $reviewCount = (int)$db->val("SELECT COUNT(*) FROM fin_transactions t WHERE t.needs_review=1" . $f->storeSql('t.store_id', $p), $p);
 
@@ -184,7 +184,7 @@ final class SettlementService
         $where = implode(' AND ', $w) . $f->storeSql('po.store_id', $p);
         $db = self::db();
         $agg = $db->one("SELECT COUNT(*) n, COALESCE(SUM(po.amount),0) a, COALESCE(SUM(po.expected_amount),0) e, COALESCE(SUM(po.difference),0) d FROM payouts po WHERE $where", $p);
-        $rows = $db->all("SELECT po.*, (SELECT COUNT(*) FROM fin_transactions t WHERE t.payment_ref=po.payment_ref AND t.store_id=po.store_id AND t.type<>'PAYMENT') linked
+        $rows = $db->all("SELECT po.*, (SELECT COUNT(*) FROM fin_transactions t WHERE t.payment_ref=po.payment_ref AND t.store_id=po.store_id AND t.type NOT IN ('PAYMENT','INFO')) linked
             FROM payouts po WHERE $where ORDER BY po.payment_date DESC, po.id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $p);
         $stores = DataQuality::stores();
         return [

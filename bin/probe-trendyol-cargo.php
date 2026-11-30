@@ -45,17 +45,22 @@ foreach ($db->all("SELECT raw_type, type, LEFT(COALESCE(description,''),60) d, C
 
 $serials = array_column($db->all("SELECT DISTINCT external_id FROM fin_transactions WHERE store_id=? AND (description LIKE '%argo%' OR raw_type LIKE '%argo%') ORDER BY tx_date DESC LIMIT 2", [$st['id']]), 'external_id');
 echo "\n== 2) Aday kargo faturası uç noktaları (fatura no: " . (implode(', ', $serials) ?: 'bulunamadı') . ") ==\n";
+// Kargo faturası numaraları: "Kargo Fatura" etiketli kesinti hareketlerinin kimliği (önceki deneme 400 döndü → uç nokta var, parametre doğrulanmalı)
+$serials = array_column($db->all("SELECT external_id FROM fin_transactions WHERE store_id=? AND raw_type IN ('Kargo Fatura','Kargo Faturası') ORDER BY tx_date DESC LIMIT 2", [$st['id']]), 'external_id') ?: $serials;
+echo "   kargo faturası numaraları: " . (implode(', ', $serials) ?: 'yok') . "\n";
 $cands = [];
 foreach ($serials as $s) {
-    $cands[] = "/integration/finance/che/sellers/$sid/cargo-invoice/$s/items";
-    $cands[] = "/integration/finance/sellers/$sid/cargo-invoice/$s/items";
+    $p = "/integration/finance/che/sellers/$sid/cargo-invoice/" . rawurlencode($s) . "/items";
+    $cands[] = $p;                               // parametresiz
+    $cands[] = "$p?page=0&size=50";
+    $cands[] = "$p?page=1&size=50";
 }
-$cands[] = "/integration/finance/sellers/$sid/cargo-invoices";
 foreach ($cands as $p) {
-    [$code, $j, $txt] = get($base . $p . (str_contains($p, '?') ? '&' : '?') . 'page=0&size=5', $cr, $sid);
+    [$code, $j, $txt] = get($base . $p, $cr, $sid);
     echo "\n  GET " . str_replace($sid, '{sellerId}', $p) . " → HTTP $code\n";
     if (is_array($j)) {
         echo "    yapı: " . shape($j) . "\n";
+        if ($code >= 400) echo "    hata: " . mb_substr(json_encode(mask($j['errors'] ?? $j['message'] ?? $j), JSON_UNESCAPED_UNICODE), 0, 400) . "\n";
         $first = $j['content'][0] ?? (array_is_list($j) ? ($j[0] ?? null) : null);
         if ($first) echo "    ilk kayıt: " . json_encode(mask($first), JSON_UNESCAPED_UNICODE) . "\n";
     } else echo "    yanıt: $txt\n";

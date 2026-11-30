@@ -168,7 +168,7 @@ final class Metrics
     public static function pendingPayouts(Filters $f, ?string $today = null): int
     {
         $p = [$today ?? date('Y-m-d')];
-        return (int)Database::tenant()->val("SELECT COALESCE(SUM(t.amount),0) FROM fin_transactions t WHERE t.due_date >= ? AND t.is_paid=0 AND t.type<>'PAYMENT'" . $f->storeSql('t.store_id', $p), $p);
+        return (int)Database::tenant()->val("SELECT COALESCE(SUM(t.amount),0) FROM fin_transactions t WHERE t.due_date >= ? AND t.is_paid=0 AND t.type NOT IN ('PAYMENT','INFO')" . $f->storeSql('t.store_id', $p), $p);
     }
 
     /** Tahmini bekleyen hakediş: dönemdeki, hiç finans hareketi eşleşmemiş siparişlerin order_profit.expected_payout toplamı. */

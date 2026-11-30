@@ -31,17 +31,18 @@ final class TxType
     // --- Gider DEĞİL
     public const WITHHOLDING = 'WITHHOLDING';         // e-ticaret stopajı: gelir/kurumlar vergisinden mahsup edilebilir alacak
     public const PAYMENT = 'PAYMENT';                 // satıcıya yapılan ödeme (nakit hareketi)
+    public const INFO = 'INFO';                       // bilgi amaçlı: kâra da hakedişe de girmez (ör. dönemsel komisyon faturası — komisyon satış başına zaten düşülür; virman)
 
     public const REVENUE_SIDE = [self::SALE, self::RETURN, self::DISCOUNT, self::DISCOUNT_CANCEL, self::COUPON, self::COUPON_CANCEL, self::MARKETPLACE_SUBSIDY];
     public const COST_SIDE = [self::COMMISSION, self::SHIPPING, self::RETURN_SHIPPING, self::SERVICE_FEE, self::AD_SPEND, self::PENALTY, self::OTHER_DEDUCTION, self::OTHER_CREDIT];
-    public const ALL = [...self::REVENUE_SIDE, ...self::COST_SIDE, self::WITHHOLDING, self::PAYMENT];
+    public const ALL = [...self::REVENUE_SIDE, ...self::COST_SIDE, self::WITHHOLDING, self::PAYMENT, self::INFO];
 
     public const LABELS = [
         self::SALE => 'Satış', self::RETURN => 'İade', self::DISCOUNT => 'İndirim', self::DISCOUNT_CANCEL => 'İndirim iptali',
         self::COUPON => 'Kupon', self::COUPON_CANCEL => 'Kupon iptali', self::MARKETPLACE_SUBSIDY => 'Pazaryeri indirim katkısı',
         self::COMMISSION => 'Komisyon', self::SHIPPING => 'Kargo', self::RETURN_SHIPPING => 'İade kargosu', self::SERVICE_FEE => 'Hizmet bedeli',
         self::AD_SPEND => 'Reklam', self::PENALTY => 'Ceza / gecikme', self::OTHER_DEDUCTION => 'Diğer kesinti', self::OTHER_CREDIT => 'Diğer alacak',
-        self::WITHHOLDING => 'Stopaj (mahsup edilebilir)', self::PAYMENT => 'Ödeme',
+        self::WITHHOLDING => 'Stopaj (mahsup edilebilir)', self::PAYMENT => 'Ödeme', self::INFO => 'Bilgi amaçlı (kâra dahil değil)',
     ];
 
     public static function valid(string $t): bool { return in_array($t, self::ALL, true); }

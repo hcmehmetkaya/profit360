@@ -129,6 +129,7 @@ final class ProfitEngine
             $type = (string)$tx['type'];
             if (!TxType::valid($type)) throw new InvalidArgumentException("Bilinmeyen hareket türü: $type");
             $amt = (int)$tx['amount'];
+            if ($type === TxType::INFO) continue;                               // bilgi amaçlı: kâr ve hakediş dışı
             if ($type === TxType::PAYMENT) { $paid += $amt; continue; }
             $hasSettlement = true; $settleNet += $amt;
             if (empty($tx['paid']) && empty($tx['payment_date'])) $allPaid = false;
