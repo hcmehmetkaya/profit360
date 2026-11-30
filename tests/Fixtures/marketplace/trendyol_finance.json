@@ -1,0 +1,101 @@
+{
+  "settlements": [
+    {
+      "id": "700001",
+      "transactionDate": 1795425000000,
+      "barcode": "8680000000011",
+      "transactionType": "Sale",
+      "receiptId": 88001,
+      "description": "Satış",
+      "debt": 0,
+      "credit": 279.8,
+      "paymentPeriod": 28,
+      "commissionRate": 18,
+      "commissionAmount": 50.36,
+      "commissionInvoiceSerialNumber": "TYC2026000001",
+      "sellerRevenue": 229.44,
+      "orderNumber": "10512345678",
+      "paymentOrderId": 555001,
+      "paymentDate": 1795824000000,
+      "sellerId": 123456,
+      "shipmentPackageId": 3001001
+    },
+    {
+      "id": "700002",
+      "transactionDate": 1795425000000,
+      "barcode": "8680000000028",
+      "transactionType": "Sale",
+      "description": "Satış",
+      "debt": 0,
+      "credit": 99.0,
+      "commissionRate": 18,
+      "commissionAmount": 17.82,
+      "sellerRevenue": 81.18,
+      "orderNumber": "10512345678",
+      "paymentOrderId": 555001,
+      "paymentDate": 1795824000000
+    }
+  ],
+  "otherfinancials": [
+    {
+      "id": "800001",
+      "transactionDate": 1795425000000,
+      "transactionType": "DeductionInvoices",
+      "description": "Gönderi Kargo Bedeli",
+      "debt": 54.9,
+      "credit": 0,
+      "orderNumber": "10512345678",
+      "paymentOrderId": 555001,
+      "paymentDate": 1795824000000
+    },
+    {
+      "id": "800002",
+      "transactionDate": 1795425000000,
+      "transactionType": "DeductionInvoices",
+      "description": "Platform Hizmet Bedeli",
+      "debt": 10.19,
+      "credit": 0,
+      "orderNumber": "10512345678",
+      "paymentOrderId": 555001,
+      "paymentDate": 1795824000000
+    },
+    {
+      "id": "800003",
+      "transactionDate": 1795425000000,
+      "transactionType": "DeductionInvoices",
+      "description": "Erken Ödeme Faiz Bedeli",
+      "debt": 7.5,
+      "credit": 0,
+      "orderNumber": null,
+      "paymentOrderId": null
+    },
+    {
+      "id": "800004",
+      "transactionDate": 1795425000000,
+      "transactionType": "Stoppage",
+      "description": "E-Ticaret Stopajı",
+      "debt": 3.79,
+      "credit": 0,
+      "orderNumber": "10512345678",
+      "paymentOrderId": 555001,
+      "paymentDate": 1795824000000
+    },
+    {
+      "id": "800005",
+      "transactionDate": 1795824000000,
+      "transactionType": "PaymentOrder",
+      "description": "Ödeme",
+      "debt": 1000.0,
+      "credit": 0,
+      "paymentOrderId": 555001
+    },
+    {
+      "id": "800006",
+      "transactionDate": 1795538700000,
+      "transactionType": "FinancialItem",
+      "description": "Mahsup düzeltmesi",
+      "debt": 0,
+      "credit": 12.0
+    }
+  ]
+}

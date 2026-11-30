@@ -1,0 +1,89 @@
+{
+  "open": {
+    "totalCount": 3,
+    "offset": 0,
+    "limit": 100,
+    "items": [
+      {
+        "id": "L-5001-1",
+        "orderNumber": "HB-5001",
+        "orderDate": "2026-11-25T10:15:00",
+        "packageNumber": "",
+        "merchantSKU": "TSHIRT-01",
+        "sku": "HBV00000ABC1",
+        "productBarcode": "8690000000101",
+        "name": "Pamuklu Tişört Siyah M",
+        "quantity": 1,
+        "unitPrice": { "amount": 250.0, "currency": "TRY" },
+        "totalPrice": { "amount": 225.0, "currency": "TRY" },
+        "commission": { "amount": 27.0, "currency": "TRY" },
+        "status": "Open",
+        "cargoCompany": "Aras Kargo",
+        "customerName": "Zeynep Kaya",
+        "shippingAddress": { "name": "Zeynep Kaya", "email": "z@example.com", "phoneNumber": "05001112233", "city": "Ankara", "town": "Çankaya", "district": "Kızılay", "address": "Atatürk Blv. 1" },
+        "properties": [{ "name": "Renk", "value": "Siyah" }, { "name": "Beden", "value": "M" }]
+      },
+      {
+        "id": "L-5001-2",
+        "orderNumber": "HB-5001",
+        "orderDate": "2026-11-25T10:15:00",
+        "packageNumber": "",
+        "merchantSKU": "CORAP-02",
+        "productBarcode": "8690000000202",
+        "name": "Spor Çorap 3'lü",
+        "quantity": 2,
+        "unitPrice": { "amount": 60.0, "currency": "TRY" },
+        "totalPrice": { "amount": 120.0, "currency": "TRY" },
+        "commission": { "amount": 14.4, "currency": "TRY" },
+        "status": "Open",
+        "shippingAddress": { "name": "Zeynep Kaya", "city": "Ankara", "address": "Atatürk Blv. 1" }
+      },
+      {
+        "id": "L-4999-1",
+        "orderNumber": "HB-4999",
+        "orderDate": "2026-11-24T09:00:00",
+        "packageNumber": "PKG-8999",
+        "merchantSKU": "TSHIRT-01",
+        "quantity": 1,
+        "unitPrice": { "amount": 250.0, "currency": "TRY" },
+        "status": "Packaged"
+      }
+    ]
+  },
+  "packages": [
+    {
+      "packageNumber": "PKG-9001",
+      "orderNumber": "HB-5001",
+      "orderDate": "2026-11-25T10:15:00",
+      "recipientName": "Zeynep Kaya",
+      "phoneNumber": "05001112233",
+      "email": "z@example.com",
+      "shippingCity": "Ankara",
+      "shippingTown": "Çankaya",
+      "shippingAddressDetail": "Atatürk Blv. 1",
+      "cargoCompany": "Aras Kargo",
+      "barcode": "ARS000111",
+      "items": [
+        { "id": "L-5001-1", "orderNumber": "HB-5001", "merchantSKU": "TSHIRT-01", "productBarcode": "8690000000101", "name": "Pamuklu Tişört Siyah M", "quantity": 1,
+          "unitPrice": { "amount": 250.0, "currency": "TRY" }, "totalPrice": { "amount": 225.0, "currency": "TRY" }, "commission": { "amount": 27.0, "currency": "TRY" }, "status": "Packaged" },
+        { "id": "L-5001-2", "orderNumber": "HB-5001", "merchantSKU": "CORAP-02", "productBarcode": "8690000000202", "name": "Spor Çorap 3'lü", "quantity": 2,
+          "unitPrice": { "amount": 60.0, "currency": "TRY" }, "totalPrice": { "amount": 120.0, "currency": "TRY" }, "commission": { "amount": 14.4, "currency": "TRY" }, "status": "Packaged" }
+      ]
+    }
+  ],
+  "delivered": [
+    { "PackageNumber": "PKG-9001", "OrderNumber": "HB-5001", "DeliveredDate": "2026-11-27T15:20:00", "Barcode": "ARS000111" }
+  ],
+  "transactions": [
+    { "id": "T-1", "transactionType": "Komisyon", "transactionTypeCategory": "Kesinti", "status": "Paid", "orderNumber": "HB-5001", "packageNumber": "PKG-9001", "sku": "TSHIRT-01",
+      "productName": "Pamuklu Tişört Siyah M", "quantity": 1, "amount": 27.0, "netAmount": 27.0, "isIncome": false, "orderDate": "2026-11-25T10:15:00", "dueDate": "2026-12-20T00:00:00", "paymentDate": null },
+    { "id": "T-2", "transactionType": "Kargo Bedeli", "transactionTypeCategory": "Kesinti", "orderNumber": "HB-5001", "packageNumber": "PKG-9001", "quantity": 1, "amount": 32.5, "isIncome": false,
+      "orderDate": "2026-11-25T10:15:00", "dueDate": "2026-12-20T00:00:00" },
+    { "id": "T-3", "transactionType": "Satış", "transactionTypeCategory": "Gelir", "orderNumber": "HB-5001", "packageNumber": "PKG-9001", "quantity": 3, "amount": 345.0, "isIncome": true,
+      "orderDate": "2026-11-25T10:15:00", "dueDate": "2026-12-20T00:00:00" },
+    { "id": "T-4", "transactionType": "Ceza Bedeli Tedarik", "transactionTypeCategory": "Kesinti", "orderNumber": "HB-5001", "amount": 15.0, "isIncome": false, "orderDate": "2026-11-25T10:15:00" },
+    { "id": "T-5", "transactionType": "XYZ Mahsup", "transactionTypeCategory": "Diğer", "orderNumber": "HB-5001", "amount": 4.2, "isIncome": false, "orderDate": "2026-11-25T10:15:00" },
+    { "id": "T-6", "transactionType": "İade", "transactionTypeCategory": "Gelir İptali", "orderNumber": "HB-5001", "packageNumber": "PKG-9001", "sku": "CORAP-02", "quantity": 1, "amount": 60.0, "isIncome": false,
+      "orderDate": "2026-11-25T10:15:00" }
+  ]
+}
