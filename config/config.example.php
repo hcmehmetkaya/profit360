@@ -3,7 +3,7 @@
 // app_key üretmek için: php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
 return [
     'env' => 'production',                       // production | staging | development
-    'app_url' => 'https://app.profit360.example',
+    'app_url' => 'https://profit360.app',
     'app_key' => 'BURAYA_BASE64_32_BAYT',         // KAYBETMEYİN: pazaryeri anahtarları bununla şifrelenir
     'db' => [
         'host' => '127.0.0.1', 'port' => 3306,

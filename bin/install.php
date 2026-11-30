@@ -45,7 +45,7 @@ say('  ✓ PHP ' . PHP_VERSION . ', eklentiler ve storage tamam');
 say("\n2) Ayarlar (Enter = köşeli parantez içindeki varsayılan)");
 $env = ask('Ortam (staging / production)', 'staging');
 if (!in_array($env, ['staging', 'production'], true)) fail('Ortam staging ya da production olmalı.');
-$url = rtrim(ask('Uygulama adresi', $env === 'production' ? 'https://profit.kobifix360.com' : 'https://profit-staging.kobifix360.com'), '/');
+$url = rtrim(ask('Uygulama adresi', $env === 'production' ? 'https://profit360.app' : 'https://staging.profit360.app'), '/');
 if (!preg_match('#^https://[a-z0-9.-]+$#', $url)) fail('Adres https:// ile başlamalı, sonda yol olmamalı.');
 $prefix = ask('Veritabanı öneki (yalnız küçük harf, rakam, _ ; sonu _ ile biter)', $env === 'production' ? 'p360_' : 'p360s_');
 if (!preg_match('/^[a-z][a-z0-9_]{1,20}_$/', $prefix)) fail('Geçersiz önek.');
@@ -68,15 +68,15 @@ say("  ✓ '{$prefix}*' veritabanı oluşturma yetkisi var");
 
 // 4) e-posta
 say("\n4) E-posta");
-$mail = ['driver' => 'log', 'from' => ask('Gönderen adres', 'bildirim@kobifix360.com'), 'from_name' => 'KOBIFIX PROFIT360', 'smtp' => []];
+$mail = ['driver' => 'log', 'from' => ask('Gönderen adres', 'bildirim@profit360.app'), 'from_name' => 'KOBIFIX PROFIT360', 'smtp' => []];
 if (strtolower(ask('SMTP ile gerçek e-posta gönderilsin mi? (e/h)', 'e')) === 'e') {
     $mail['driver'] = 'smtp';
-    $mail['smtp'] = ['host' => ask('SMTP sunucusu', 'mail.kobifix360.com'), 'port' => (int)ask('SMTP portu', '465')];
+    $mail['smtp'] = ['host' => ask('SMTP sunucusu', 'mail.profit360.app'), 'port' => (int)ask('SMTP portu', '465')];
     $mail['smtp']['encryption'] = $mail['smtp']['port'] === 465 ? 'ssl' : 'tls';
     $mail['smtp']['username'] = ask('SMTP kullanıcısı', $mail['from']);
     $mail['smtp']['password'] = ask('SMTP şifresi (görünmez)', '', true);
 }
-$support = ask('Destek e-postası (sitede görünür)', 'destek@kobifix360.com');
+$support = ask('Destek e-postası (sitede görünür)', 'destek@profit360.app');
 
 // 5) config yaz
 $appKey = base64_encode(random_bytes(32));

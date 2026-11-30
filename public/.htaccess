@@ -1,6 +1,9 @@
 # Apache / cPanel: tüm istekler index.php'ye; var olan statik dosyalar doğrudan sunulur.
 Options -Indexes
 RewriteEngine On
+# tek kanonik adres: www.profit360.app → https://profit360.app (yol ve sorgu korunur)
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 RewriteRule ^ index.php [L,QSA]

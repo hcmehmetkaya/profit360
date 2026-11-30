@@ -1,99 +1,104 @@
-# PROFIT360 staging kurulumu — KOBIFIX360 VPS'i (fix.kobifix360.com)
+# PROFIT360 kurulumu — profit360.app (KOBIFIX360 VPS'i, 70.40.139.39)
 
 | | Staging (şimdi) | Canlı (sonra) |
 |---|---|---|
-| Adres | https://profit-staging.kobifix360.com | **https://profit.kobifix360.com** |
-| cPanel hesabı | `p360stg` | `profit360` |
-| Veritabanı öneki | `p360s_` | `p360_` |
+| Adres | https://staging.profit360.app | **https://profit360.app** (www → yönlenir) |
+| Sunucu klasörü | `/home/profit360/staging` | `/home/profit360/production` |
+| Veritabanı öneki / kullanıcısı | `p360s_` / `profit360_stg` | `p360_` / `profit360_prod` |
 | Ortam | `staging` | `production` |
 
-> **KOBIFIX360'a dokunulmaz.** PROFIT360 ayrı bir cPanel hesabında, ayrı veritabanlarıyla çalışır. `kobifix` hesabının dosyaları, veritabanları ve cron'ları değişmez.
-> **DNS değişikliği gerekmez:** `*.kobifix360.com` joker kaydı zaten VPS'i gösteriyor.
+> **KOBIFIX360'a dokunulmaz.** PROFIT360 ayrı bir cPanel hesabında (`profit360`) ve ayrı veritabanlarında çalışır.
 > **Şifreleri hiçbir sohbete yazmayın.** Her şifre yalnız WHM/cPanel ekranına ya da kurulum sihirbazına girilir.
+> **.app uzantısı yalnız HTTPS ile açılır.** SSL alınana kadar tarayıcı "bağlantı güvenli değil" der — bu normaldir, 6. adımdan sonra düzelir.
 
-Süre: yaklaşık 30 dakika. Gerekenler: WHM root girişi ve `profit360-0.5.1-staging.zip` kurulum paketi.
+Süre: ~45 dk (DNS yayılması hariç). Gerekenler: alan adı firmanızın DNS paneli, WHM root girişi, `profit360-0.5.2-staging.zip`.
 
 ---
 
-## 1) WHM: ayrı hesap aç
+## 1) DNS (alan adını aldığınız firmanın panelinde)
+| Tür | Ad | Değer |
+|---|---|---|
+| A | `@` | 70.40.139.39 |
+| A | `www` | 70.40.139.39 |
+| A | `staging` | 70.40.139.39 |
+| A | `mail` | 70.40.139.39 |
+| MX | `@` | `mail.profit360.app` (öncelik 10) |
+| AAAA (isteğe bağlı) | `@`, `www`, `staging` | 2a06:41c0:1:1::71ed:a973 |
+
+Kontrol: https://dnschecker.org → `staging.profit360.app` sunucu IP'sini gösterene kadar bekleyin (genelde 5–30 dk).
+(SPF ve DKIM kayıtlarını 4. adımda cPanel size verecek.)
+
+## 2) WHM: hesap aç
 WHM → **Account Functions → Create a New Account**
-- Domain: `profit-staging.kobifix360.com`
-- Username: `p360stg`
-- Password: WHM'nin ürettiği güçlü şifre (kaydedin)
-- Paket: KOBIFIX hesabınızla aynı ya da varsayılan
+- Domain: `profit360.app` · Username: `profit360` · güçlü şifre (WHM'nin ürettiği; kaydedin)
 
-WHM "bu alan adı başka bir hesaba ait bir alan adının alt alanı" uyarısı verirse: **Server Configuration → Tweak Settings → Domains → "Allow WHM users to create subdomains across accounts" = On**, sonra tekrar deneyin.
+WHM → **Software → MultiPHP Manager** → `profit360.app` → **PHP 8.3**.
 
-WHM → **Software → MultiPHP Manager**: `profit-staging.kobifix360.com` için **PHP 8.3**. (KOBIFIX360 için açılan eklentiler — sodium, zip, curl, mbstring, pdo_mysql, openssl — yeterli.)
-
-## 2) Veritabanı kullanıcısı (WHM phpMyAdmin)
-PROFIT360 her müşteri firmasına **ayrı veritabanı** açar; bu yüzden kullanıcının `p360s_` önekli veritabanı oluşturabilmesi gerekir (cPanel'in sihirbazı bunu veremez).
-
-WHM → **SQL Services → phpMyAdmin** → üst menüden **SQL** → aşağıyı yapıştırın, `BURAYA_GUCLU_SIFRE` yerine kendi şifrenizi yazın → **Go**:
+## 3) Veritabanı kullanıcısı (WHM → SQL Services → phpMyAdmin → SQL)
+PROFIT360 her müşteri firmasına ayrı veritabanı açar; kullanıcının `p360s_` önekli veritabanı oluşturabilmesi gerekir. `BURAYA_GUCLU_SIFRE` yerine kendi şifrenizi yazıp **Go**:
 ```sql
-CREATE USER 'p360stg_app'@'localhost' IDENTIFIED BY 'BURAYA_GUCLU_SIFRE';
-GRANT ALL PRIVILEGES ON `p360s\_%`.* TO 'p360stg_app'@'localhost';
+CREATE USER 'profit360_stg'@'localhost' IDENTIFIED BY 'BURAYA_GUCLU_SIFRE';
+GRANT ALL PRIVILEGES ON `p360s\_%`.* TO 'profit360_stg'@'localhost';
 FLUSH PRIVILEGES;
 ```
-Bu kullanıcı **yalnız** `p360s_` ile başlayan veritabanlarına erişebilir; KOBIFIX360 veritabanlarını göremez.
-phpMyAdmin ana sayfasındaki **"Server version"** değerini not edin (MySQL 8.0+ ya da MariaDB 10.6+ önerilir; daha eskiyse de çalışır, bana bildirin).
+Bu kullanıcı yalnız `p360s_…` veritabanlarını görür (KOBIFIX360 ve ileride canlı PROFIT360 veritabanlarını göremez).
+phpMyAdmin ana sayfasındaki **"Server version"** değerini not edin.
 
-## 3) Paketi yükle
-cPanel'e **p360stg** ile girin (WHM → List Accounts → cP simgesi).
-- **File Manager** → ev dizini (`/home/p360stg`) → **Upload** → `profit360-0.5.1-staging.zip`
-- Zip'e sağ tık → **Extract** → çıkan `profit360-0.5.1-staging` klasörünü **Rename** ile `profit360` yapın.
+## 4) E-posta (cPanel'e `profit360` ile girin: WHM → List Accounts → cP)
+- **Email Accounts** → `bildirim@profit360.app` ve `destek@profit360.app` oluşturun (şifreleri kaydedin).
+- **Email Deliverability** → `profit360.app` için önerilen **SPF** ve **DKIM** kayıtlarını alan adı firmanızın DNS paneline ekleyin (cPanel "Manage" altında tam değerleri gösterir). Bu olmadan doğrulama e-postaları spam'e düşer.
 
-## 4) Sitenin belge kökünü bağla
-cPanel → **Terminal** (yoksa: WHM → Packages → Feature Manager → "Terminal" açın, ya da SSH):
+## 5) Paketi yükle ve staging alt alan adını bağla
+1. cPanel → **Domains → Create A New Domain** → `staging.profit360.app` (Document Root önerileni bırakın: `staging.profit360.app`).
+2. **File Manager** → ev dizini (`/home/profit360`) → **Upload** → `profit360-0.5.2-staging.zip` → sağ tık **Extract** → çıkan `profit360-0.5.2-staging` klasörünü **Rename** ile `staging` yapın.
+3. cPanel → **Terminal** (yoksa WHM → Packages → Feature Manager → "Terminal"):
 ```bash
-cd ~ && mv public_html public_html.eski && ln -s ~/profit360/public ~/public_html
+cd ~ && rm -rf ~/staging.profit360.app && ln -s ~/staging/public ~/staging.profit360.app
 ```
-(Uygulamanın yalnız `public/` klasörü web'e açılır; kod, yapılandırma ve dosyalar dışarıda kalır.)
+(Web'e yalnız `public/` açılır; kod, yapılandırma ve yüklenen dosyalar dışarıda kalır.)
 
-## 5) Kurulum sihirbazı
-Aynı Terminal'de:
+## 6) SSL
+cPanel → **SSL/TLS Status** → **Run AutoSSL** → `profit360.app`, `www`, `staging`, `mail` yeşil kilit. (DNS yayılmadan AutoSSL başarısız olur; 1. adımı bekleyin.)
+
+## 7) Kurulum sihirbazı
+Terminal'de:
 ```bash
-cd ~/profit360 && /opt/cpanel/ea-php83/root/usr/bin/php bin/install.php
+cd ~/staging && /opt/cpanel/ea-php83/root/usr/bin/php bin/install.php
 ```
-Sorulara cevaplar:
 | Soru | Cevap |
 |---|---|
 | Ortam | `staging` (Enter) |
-| Uygulama adresi | Enter (`https://profit-staging.kobifix360.com`) |
-| Veritabanı öneki | Enter (`p360s_`) |
+| Uygulama adresi | Enter → `https://staging.profit360.app` |
+| Veritabanı öneki | Enter → `p360s_` |
 | MySQL sunucusu / portu | Enter / Enter |
-| MySQL kullanıcısı | `p360stg_app` |
-| MySQL şifresi | 2. adımdaki şifre (ekranda görünmez) |
-| Gönderen adres | Enter (`bildirim@kobifix360.com`) |
-| SMTP | `e` → sunucu `mail.kobifix360.com`, port `465`, kullanıcı `bildirim@kobifix360.com`, şifresi (görünmez) |
-| Destek e-postası | Enter (`destek@kobifix360.com`) |
+| MySQL kullanıcısı | `profit360_stg` |
+| MySQL şifresi | 3. adımdaki şifre (görünmez) |
+| Gönderen adres | Enter → `bildirim@profit360.app` |
+| SMTP | `e` → Enter (`mail.profit360.app`), Enter (`465`), Enter (kullanıcı), `bildirim@` hesabının şifresi |
+| Destek e-postası | Enter → `destek@profit360.app` |
 | Super Admin | kendi e-postanız, adınız, güçlü bir şifre |
 
-Sihirbaz bitince **cron satırlarını** ekranda yazar.
+## 8) Cron
+cPanel → **Cron Jobs** → sihirbazın ekrana yazdığı üç satırı ekleyin.
 
-## 6) Cron
-cPanel → **Cron Jobs** → sihirbazın yazdığı üç satırı tek tek ekleyin (Minute/Hour/Day/Month/Weekday alanlarına `*` veya `15 2 * * *`, Command alanına komut).
+## 9) (Önerilir) Staging'i dışarıya kapat
+cPanel → **Directory Privacy** → `staging.profit360.app` → şifre koruması. Staging yalnız ekibinize açık olur (PayTR testinde geçici kaldırırız).
+Not: staging'de `robots.txt` arama motorlarını zaten engeller.
 
-## 7) SSL
-cPanel → **SSL/TLS Status** → **Run AutoSSL** → `profit-staging.kobifix360.com` yeşil kilit.
-
-## 8) (Önerilir) Staging'i dışarıya kapat
-cPanel → **Directory Privacy** → `public_html` → "Password protect this directory" → kullanıcı ve şifre. Böylece staging yalnız sizin ekibinize açık olur. (PayTR testinden önce bunu geçici kaldırmamız gerekecek.)
-
-## 9) Kontrol listesi — sonuçları bana yazın (şifre değil, yalnız ✓ / ✗ ve ekrandaki hata metni)
-- [ ] `https://profit-staging.kobifix360.com/api/v1/health` → `{"ok":true,...}`
-- [ ] `https://profit-staging.kobifix360.com/` satış sitesi açılıyor
-- [ ] `/app/register` ile yeni bir test hesabı açılıyor, doğrulama e-postası geliyor
-- [ ] Panelde "Demo verileriyle keşfet" → genel bakış dolu görünüyor
+## 10) Kontrol listesi — sonuçları bana yazın (şifre değil; ✓/✗ ve hata metni)
+- [ ] `https://staging.profit360.app/api/v1/health` → `{"ok":true,...}`
+- [ ] `https://staging.profit360.app/` satış sitesi açılıyor
+- [ ] `/app/register` ile test hesabı açılıyor, doğrulama e-postası **gelen kutusuna** düşüyor
+- [ ] "Demo verileriyle keşfet" → genel bakış dolu
 - [ ] Super Admin hesabıyla `/app/admin` açılıyor
-- [ ] 5 dakika sonra Super Admin → Sistem sağlığı: kuyruk birikmemiş (cron çalışıyor)
-- [ ] phpMyAdmin "Server version" değeri
-- [ ] `config/config.php` dosyasını File Manager'dan bilgisayarınıza indirip güvenli bir yere koydunuz
+- [ ] 5 dk sonra Super Admin → Sistem sağlığı: kuyruk birikmemiş (cron çalışıyor)
+- [ ] phpMyAdmin "Server version"
+- [ ] `~/staging/config/config.php` dosyasını bilgisayarınıza indirip güvenli yere koydunuz (app_key içinde)
 
 ## Sorun olursa
-- **"Kullanıcının ... veritabanı oluşturma yetkisi yok"** → 2. adımdaki GRANT satırını tekrar çalıştırın (alt çizgiler `\_` ile yazılmalı).
-- **Beyaz sayfa / 500** → File Manager → `profit360/storage/logs/` altındaki son `app-*.log` dosyasının son satırlarını bana yapıştırın (şifre içermez; hassas alanlar otomatik temizlenir).
-- **Geri alma**: `rm ~/public_html && mv ~/public_html.eski ~/public_html`; phpMyAdmin'de `p360s_` önekli veritabanlarını silin; WHM'de `p360stg` hesabını kaldırın. KOBIFIX360 hiçbir adımda etkilenmez.
+- **"veritabanı oluşturma yetkisi yok"** → 3. adımdaki GRANT'ı tekrar çalıştırın (`p360s\_%` ters bölüyle).
+- **Beyaz sayfa / 500** → File Manager → `staging/storage/logs/` → son `app-*.log` dosyasının son satırlarını bana yapıştırın (hassas alanlar otomatik temizlenir).
+- **Geri alma** → `~/staging` ve `~/staging.profit360.app` bağlantısını silin, phpMyAdmin'de `p360s_` önekli veritabanlarını kaldırın. KOBIFIX360 hiçbir adımda etkilenmez.
 
-## Sonraki adım: HİKWO pilotu
-Staging çalışınca: HİKWO firması staging'de kaydolur → **Pazaryerleri → Trendyol bağla** ekranına Satıcı ID, API Key ve API Secret'ı **kendiniz** girersiniz (bana iletmeyin; anahtarlar sunucuda şifrelenerek saklanır) → ilk senkronizasyon → `docs/MARKETPLACE_MAPPING.md` doğrulaması.
+## Canlıya geçiş (staging + HİKWO pilotu doğrulandıktan sonra)
+Aynı adımlar: yeni paket → `~/production`; `ln -s ~/production/public ~/public_html` (önce `public_html`'i yedekleyin); veritabanı kullanıcısı `profit360_prod` + `GRANT ALL PRIVILEGES ON \`p360\_%\`.*`; sihirbazda ortam `production`, adres `https://profit360.app`, önek `p360_`. Ayrıntı: DEPLOYMENT.md.

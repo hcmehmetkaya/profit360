@@ -1,6 +1,6 @@
 # PROFIT360 — Kurulum, staging, canlıya geçiş ve geri dönüş
 
-**Alan adları:** canlı `profit.kobifix360.com`, staging `profit-staging.kobifix360.com` (KOBIFIX360 VPS'i, ayrı cPanel hesapları). Adım adım rehber: `docs/STAGING_VPS.md`. Paket: `bash bin/build-release.sh <sürüm>` → `dist/*.zip`; sunucuda `php bin/install.php`.
+**Alan adları:** canlı `profit360.app` (www → kök adrese yönlenir), staging `staging.profit360.app` — KOBIFIX360 VPS'i (70.40.139.39), `profit360` cPanel hesabı; staging ve canlı ayrı klasör ve ayrı veritabanı kullanıcılarıyla. Adım adım rehber: `docs/STAGING_VPS.md`. Paket: `bash bin/build-release.sh <sürüm>` → `dist/*.zip`; sunucuda `php bin/install.php`.
 
 > Canlı sistemlerde (KOBIFIX360 dahil) hiçbir değişiklik bu belge kapsamında **otomatik yapılmaz**. Her canlı adım açık onayla yürütülür.
 
@@ -19,7 +19,7 @@ vendor/bin/phpunit                                     # (geliştirme bağımlı
 Sunucuya gidenler: `public/ src/ bin/ vendor/ config/config.example.php storage/(boş) composer.json`. Gitmeyenler: `frontend/ tests/ docs/ node_modules/`.
 
 ## 3. İlk kurulum (staging ve production aynı adımlar)
-1. Alan adı belge kökü → `public/` (ör. `app.profit360.<alanadi>`). SSL (AutoSSL / Let's Encrypt).
+1. Alan adı belge kökü → `public/` (ör. `profit360.app`). SSL (AutoSSL / Let's Encrypt).
 2. Veritabanı kullanıcısı: `CREATE USER 'p360'@'localhost' IDENTIFIED BY '...'; GRANT ALL ON \`p360\\_%\`.* TO 'p360'@'localhost';` (yalnız `p360_` önekli veritabanları).
 3. `cp config/config.example.php config/config.php` → doldur. **`app_key`**: `php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"` — güvenli kasada yedekleyin; kaybolursa şifreli pazaryeri anahtarları açılamaz.
 4. `php bin/migrate.php` (platform + tüm firma veritabanları).
