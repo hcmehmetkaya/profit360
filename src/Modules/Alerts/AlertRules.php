@@ -225,7 +225,7 @@ final class AlertRules
         return $open;
     }
 
-    /** Outbox store.sync_failed.v1 dinleyicisi: {store_id, error?, kind?} */
+    /** Outbox store.sync_failed.v1 dinleyicisi: {store_id, kind, message, auth_failed} */
     public static function onSyncFailed(array $payload): void
     {
         $sid = (int)($payload['store_id'] ?? 0);
@@ -234,6 +234,12 @@ final class AlertRules
         if (!$st || $st['deleted_at'] !== null) return;
         if (in_array('sync_failed', AlertSettings::get()['disabled_rules'], true)) return;
         $err = mb_substr(trim((string)($payload['error'] ?? $payload['message'] ?? '')), 0, 300);
+        if (!empty($payload['auth_failed'])) {
+            AlertService::raise('store_disconnected', 'critical', $st['name'] . ': pazaryeri bağlantısı kesildi',
+                'Pazaryeri API anahtarları reddedildi; yeni siparişler ve hakedişler alınamıyor. Mağaza ayarlarından API bilgilerini güncelleyin.' . ($err !== '' ? " ($err)" : ''),
+                "store_disconnected:$sid", "/app/stores/$sid", 'store', (string)$sid, ['error' => $err ?: null]);
+            return;
+        }
         AlertService::raise('sync_failed', 'warning', $st['name'] . ': senkronizasyon başarısız',
             'Son senkronizasyon tamamlanamadı' . ($err !== '' ? ": $err" : '.') . ' Sistem otomatik olarak yeniden deneyecek; sorun sürerse bağlantı bilgilerini kontrol edin.',
             "sync_failed:$sid", "/app/stores/$sid", 'store', (string)$sid, ['error' => $err ?: null, 'kind' => $payload['kind'] ?? null]);
