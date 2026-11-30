@@ -1,0 +1,221 @@
+import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Database, FlaskConical, Info, Store, Upload, Zap } from 'lucide-react';
+import { api, asList, type Query } from '@/api/client';
+import { qk, useApi, useApiMutation } from '@/api/hooks';
+import type { Alert, BreakdownRow, DashboardActions, DashboardSummary, Kpis, Me, MonthlyRow, PayoutDay, TimeseriesPoint, TopProduct } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
+import { Donut, IncomeExpenseChart, MonthlyChart, PayoutChart, ProfitBars, SalesProfitChart } from '@/components/charts';
+import { FilterBar } from '@/components/FilterBar';
+import { DeltaBadge, Money, PctValue, ProfitValue } from '@/components/finance';
+import { EmptyState, ErrorState } from '@/components/states';
+import { Button, ButtonLink, Card, CardHeader, InfoTip, PageHeader, Progress, Skeleton } from '@/components/ui';
+import { ChartSkeleton, KpiSkeleton } from '@/layout/PageSkeleton';
+import { t, f } from '@/i18n';
+import { useGlobalFilters } from '@/lib/filters';
+import { cx, fmt, isoDate } from '@/lib/format';
+
+type K = keyof Kpis;
+const PRIMARY: { k: K; inverse?: boolean; pct?: boolean; profit?: boolean }[] = [
+  { k: 'net_sales' }, { k: 'contribution_profit', profit: true }, { k: 'operating_profit', profit: true }, { k: 'margin_pct', pct: true },
+];
+const SECONDARY: { k: K; inverse?: boolean; pct?: boolean; int?: boolean }[] = [
+  { k: 'orders', int: true }, { k: 'avg_basket' }, { k: 'profit_per_order' }, { k: 'return_rate_pct', pct: true, inverse: true },
+  { k: 'commission', inverse: true }, { k: 'shipping', inverse: true }, { k: 'ad_cost', inverse: true }, { k: 'pending_payouts' },
+];
+
+function KpiCard({ label, help, value, delta, accent, size = 'lg' }: { label: string; help?: string; value: ReactNode; delta?: ReactNode; accent?: boolean; size?: 'lg' | 'sm' }) {
+  return (
+    <div className={cx('card relative overflow-hidden', size === 'lg' ? 'p-4 sm:p-5' : 'p-3.5 sm:p-4')}>
+      {accent && <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-accent to-accent/0" aria-hidden />}
+      <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted">{label}{help && <InfoTip content={help} />}</div>
+      <div className={cx('mt-1.5 font-semibold tracking-tight text-ink tabular', size === 'lg' ? 'text-[22px] sm:text-[26px]' : 'text-lg')}>{value}</div>
+      <div className="mt-1.5 flex min-h-[20px] items-center gap-2 text-xs text-faint">{delta}</div>
+    </div>
+  );
+}
+
+function ChartCard({ title, subtitle, children, className, action }: { title: string; subtitle?: string; children: ReactNode; className?: string; action?: ReactNode }) {
+  return <Card className={className}><CardHeader title={title} subtitle={subtitle} actions={action} /><div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div></Card>;
+}
+
+function Part<T>({ path, query, part, children, h = 220, empty }: { path: string; query: Query; part: string; children: (d: T) => ReactNode; h?: number; empty?: (d: T) => boolean }) {
+  const q = useApi<T>(qk.dashboard.part(part, query), path, query, { retry: false });
+  if (q.isLoading) return <ChartSkeleton h={h} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} compact />;
+  if (q.data === undefined || empty?.(q.data)) return <p className="py-10 text-center text-sm text-muted">{t.dashboard.charts.noData}</p>;
+  return <>{children(q.data)}</>;
+}
+
+function OnboardingCard({ data }: { data: DashboardActions['onboarding'] }) {
+  if (!data || data.percent >= 100) return null;
+  return (
+    <Card className="mb-5 overflow-hidden">
+      <div className="flex flex-col gap-4 p-5 2xl:flex-row 2xl:items-center">
+        <div className="2xl:w-72 shrink-0">
+          <div className="flex items-center justify-between"><h2 className="text-[15px] font-semibold">{t.dashboard.onboarding}</h2><span className="text-sm font-semibold text-accent-strong dark:text-accent tabular">%{Math.round(data.percent)}</span></div>
+          <p className="mt-0.5 text-xs text-muted">{t.dashboard.onboardingBody}</p>
+          <Progress value={data.percent} className="mt-3" />
+        </div>
+        <ol className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-5">
+          {data.steps.map((s, i) => (
+            <li key={s.key}>
+              <Link to={s.url?.replace(/^\/app/, '') || '/onboarding'} className={cx('flex h-full items-center gap-2 rounded-lg border px-3 py-2 text-[13px] transition-colors', s.done ? 'border-gain/30 bg-gain-soft/50 text-gain' : 'border-line hover:border-accent/40 hover:bg-subtle')}>
+                {s.done ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <Circle className="h-4 w-4 shrink-0 text-faint" />}
+                <span className={cx('leading-tight', !s.done && 'text-ink')}><span className="text-faint">{i + 1}. </span>{s.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <ButtonLink to="/onboarding" variant="secondary" size="sm" className="shrink-0 self-start 2xl:self-auto">{t.dashboard.continueSetup}<ArrowRight className="h-3.5 w-3.5" /></ButtonLink>
+      </div>
+    </Card>
+  );
+}
+
+function ActionsCard({ actions }: { actions: Alert[] }) {
+  return (
+    <Card>
+      <CardHeader title={t.dashboard.actions} icon={<Zap className="h-4 w-4" />} actions={<Link to="/notifications" className="text-xs link">{t.topbar.seeAll}</Link>} />
+      {!actions.length ? <p className="px-5 pb-5 text-sm text-muted">{t.dashboard.noActions}</p> : (
+        <ul className="divide-y divide-line">
+          {actions.slice(0, 6).map((a) => (
+            <li key={a.id}>
+              <Link to={a.action_url?.replace(/^\/app/, '') || '/notifications'} className="flex gap-3 px-5 py-3 hover:bg-subtle">
+                <AlertTriangle className={cx('mt-0.5 h-4 w-4 shrink-0', a.severity === 'critical' ? 'text-loss' : a.severity === 'warning' ? 'text-warn' : 'text-info')} aria-label={t.status.severity[a.severity]} />
+                <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">{a.title}</span>{a.body && <span className="mt-0.5 line-clamp-2 block text-xs text-muted">{a.body}</span>}</span>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-faint" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function TopList({ rows, kind }: { rows: TopProduct[]; kind: 'profit' | 'loss' }) {
+  if (!rows.length) return <p className="py-8 text-center text-sm text-muted">{kind === 'loss' ? t.dashboard.charts.noLoss : t.dashboard.charts.noData}</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {rows.slice(0, 6).map((r, i) => (
+        <li key={r.product_id ?? i} className="flex items-center gap-3 py-2.5">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-subtle text-[11px] font-semibold text-muted tabular">{i + 1}</span>
+          <Link to={`/products?product=${r.product_id}`} className="min-w-0 flex-1 hover:underline"><span className="block truncate text-sm text-ink">{r.name}</span><span className="text-xs text-faint">{r.sku} · {fmt.int(r.units_sold)} {t.common.units.toLocaleLowerCase('tr-TR')}</span></Link>
+          <div className="text-right"><ProfitValue value={r.contribution_profit} margin={r.margin_pct} className="text-sm" /><div className="text-[11px] text-faint"><PctValue value={r.margin_pct} /></div></div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function Dashboard() {
+  const { filters } = useGlobalFilters();
+  const { me, setMe } = useAuth();
+  const nav = useNavigate();
+  const query = filters as Query;
+  const summary = useApi<DashboardSummary>(qk.dashboard.part('summary', query), '/dashboard/summary', query, { retry: false });
+  const actions = useApi<DashboardActions>(qk.dashboard.part('actions', {}), '/dashboard/actions', undefined, { retry: false });
+  const onb = useApi<DashboardActions['onboarding']>(qk.onboarding, '/onboarding', undefined, { retry: false, enabled: actions.isError });
+  const demo = useApiMutation(() => api.post<Me>('/demo/start'), { onSuccess: (m) => { setMe(m); nav('/'); } });
+  const today = new Date();
+  const payQ = { from: isoDate(today), to: isoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30)) };
+  const s = summary.data;
+  const noData = s && (s.kpis.orders ?? 0) === 0;
+  const kpiLabel = t.dashboard.kpi;
+  const onboarding = actions.data?.onboarding ?? onb.data;
+
+  return (
+    <div>
+      <PageHeader title={<>{t.dashboard.title}{me?.company && <span className="ml-2 text-base font-normal text-faint">· {me.company.name}</span>}</>} subtitle={t.dashboard.subtitle} />
+      <FilterBar />
+      {onboarding && <OnboardingCard data={onboarding} />}
+
+      {summary.isLoading ? <KpiSkeleton /> : summary.isError ? <Card><ErrorState error={summary.error} onRetry={() => summary.refetch()} /></Card> : s && noData ? (
+        <Card className="mb-5">
+          <EmptyState icon={<Database className="h-6 w-6" />} title={t.dashboard.emptyTitle} body={t.dashboard.emptyBody}
+            actions={<><ButtonLink to="/marketplaces" icon={<Store className="h-4 w-4" />}>{t.dashboard.connectStore}</ButtonLink><ButtonLink to="/costs?tab=import" variant="secondary" icon={<Upload className="h-4 w-4" />}>{t.dashboard.importExcel}</ButtonLink>
+              {!me?.company?.is_demo && <Button variant="ghost" icon={<FlaskConical className="h-4 w-4" />} loading={demo.isPending} onClick={() => demo.mutate(undefined)}>{t.dashboard.startDemo}</Button>}</>} />
+        </Card>
+      ) : s && (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {PRIMARY.map(({ k, pct, profit }) => (
+              <KpiCard key={k} label={kpiLabel[k]} help={t.dashboard.kpiHelp[k]} accent={k === 'contribution_profit'}
+                value={pct ? <PctValue value={s.kpis[k] as string} /> : profit ? <ProfitValue value={s.kpis[k] as string} margin={s.kpis.margin_pct} className="!font-semibold" /> : <Money value={s.kpis[k] as string} />}
+                delta={s.compare && <><DeltaBadge cur={s.kpis[k] as string} prev={s.compare[k] as string} isPct={pct} /><span className="hidden sm:inline">{t.common.previousPeriod}</span></>} />
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+            {SECONDARY.map(({ k, pct, int, inverse }) => (
+              <KpiCard key={k} size="sm" label={kpiLabel[k]}
+                value={pct ? <PctValue value={s.kpis[k] as string} /> : int ? fmt.int(s.kpis[k] as number) : <Money value={s.kpis[k] as string} compact />}
+                delta={s.compare && <DeltaBadge cur={s.kpis[k] as string} prev={s.compare[k] as string} isPct={pct} inverse={inverse} />} />
+            ))}
+          </div>
+          <DataQuality s={s} />
+        </>
+      )}
+
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <ChartCard title={t.dashboard.charts.salesProfit} className="xl:col-span-2">
+          <Part<unknown> part="ts" path="/dashboard/timeseries" query={{ ...query, metric: 'sales_profit', granularity: 'day' }} empty={(d) => !asList(d).length} h={260}>
+            {(d) => <SalesProfitChart data={asList<TimeseriesPoint>(d)} />}
+          </Part>
+        </ChartCard>
+        {actions.isError ? <Card><CardHeader title={t.dashboard.actions} icon={<Zap className="h-4 w-4" />} /><ErrorState error={actions.error} compact /></Card>
+          : actions.isLoading ? <Card className="p-5"><Skeleton className="h-4 w-40" /><Skeleton className="mt-4 h-40" /></Card>
+          : <ActionsCard actions={asList<Alert>(actions.data?.actions)} />}
+        <ChartCard title={t.dashboard.charts.incomeExpense}>
+          <Part<unknown> part="ts" path="/dashboard/timeseries" query={{ ...query, metric: 'sales_profit', granularity: 'week' }} empty={(d) => !asList(d).length}>
+            {(d) => <IncomeExpenseChart data={asList<TimeseriesPoint>(d) as unknown as Record<string, unknown>[]} />}
+          </Part>
+        </ChartCard>
+        <ChartCard title={t.dashboard.charts.marketplace}>
+          <Part<unknown> part="bd-mp" path="/dashboard/breakdown" query={{ ...query, by: 'marketplace' }} empty={(d) => !asList(d).length}>
+            {(d) => <ProfitBars data={asList<BreakdownRow>(d)} />}
+          </Part>
+        </ChartCard>
+        <ChartCard title={t.dashboard.charts.costDist}>
+          <Part<unknown> part="bd-cost" path="/dashboard/breakdown" query={{ ...query, by: 'cost_type' }} empty={(d) => !asList(d).length}>
+            {(d) => <Donut data={asList<BreakdownRow>(d).map((r) => ({ label: r.label, value: (r.amount ?? r.net_sales) as string | null }))} />}
+          </Part>
+        </ChartCard>
+        <ChartCard title={t.dashboard.charts.topProfit}>
+          <Part<unknown> part="top-p" path="/dashboard/top-products" query={{ ...query, type: 'profit', limit: 10 }}>
+            {(d) => <TopList rows={asList<TopProduct>(d)} kind="profit" />}
+          </Part>
+        </ChartCard>
+        <ChartCard title={t.dashboard.charts.topLoss}>
+          <Part<unknown> part="top-l" path="/dashboard/top-products" query={{ ...query, type: 'loss', limit: 10 }}>
+            {(d) => <TopList rows={asList<TopProduct>(d)} kind="loss" />}
+          </Part>
+        </ChartCard>
+        <ChartCard title={t.dashboard.charts.payouts} action={<Link to="/settlements" className="text-xs link">{t.nav.settlements}</Link>}>
+          <Part<unknown> part="pay" path="/dashboard/payout-calendar" query={payQ} empty={(d) => !asList(d).length}>
+            {(d) => <PayoutChart data={asList<PayoutDay>(d)} />}
+          </Part>
+        </ChartCard>
+        <ChartCard title={t.dashboard.charts.monthly} className="xl:col-span-3">
+          <Part<unknown> part="monthly" path="/dashboard/monthly" query={{ store_id: query.store_id, marketplace: query.marketplace }} empty={(d) => !asList(d).length}>
+            {(d) => <MonthlyChart data={asList<MonthlyRow>(d)} />}
+          </Part>
+        </ChartCard>
+      </div>
+    </div>
+  );
+}
+
+function DataQuality({ s }: { s: DashboardSummary }) {
+  const dq = s.data_quality;
+  if (!dq) return null;
+  const ok = !dq.incomplete_orders && !dq.estimated_orders;
+  return (
+    <div className={cx('mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-2.5 text-[13px]', ok ? 'border-gain/25 bg-gain-soft/50 text-gain' : 'border-info/25 bg-info-soft/60 text-info')} role="note">
+      {ok ? <CheckCircle2 className="h-4 w-4" /> : <Info className="h-4 w-4" />}
+      <span className="font-semibold">{t.dashboard.dataQuality}:</span>
+      <span className="text-ink/80 dark:text-ink/90">{dq.note || (ok ? t.dashboard.dataQualityOk : f(t.dashboard.dataQualityNote, { inc: fmt.int(dq.incomplete_orders), est: fmt.int(dq.estimated_orders) }))}</span>
+      {!!s.kpis.missing_cost_products && <Link to="/costs" className="ml-auto font-medium link">{t.dashboard.fixMissing} ({fmt.int(s.kpis.missing_cost_products)})</Link>}
+    </div>
+  );
+}
