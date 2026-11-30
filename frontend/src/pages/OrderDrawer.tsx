@@ -24,9 +24,11 @@ export function OrderDrawer({ id, onClose, threshold }: { id: number; onClose: (
   const q = useApi<OrderDetail>(qk.orders.one(id), `/orders/${id}`, undefined, { retry: false });
   const recalc = useApiMutation(() => api.post(`/orders/${id}/recalculate`), { invalidate: [qk.orders.one(id), qk.orders.all], onSuccess: () => toast.success(t.orders.detail.recalcQueued) });
   const [fixLine, setFixLine] = useState<OrderLine | null>(null);
-  const d = q.data;
+  const raw = q.data;
+  // API: para alanları profit.totals ve lines[].profit altında gelir → ekranda düz okunur
+  const d = raw && { ...raw, lines: asList<OrderLine & { profit?: Record<string, unknown> | null }>(raw.lines).map((l) => ({ ...l, ...(l.profit ?? {}) }) as OrderLine) };
   const o = d?.order;
-  const p = d?.profit;
+  const p = raw?.profit ? ({ ...raw.profit, ...((raw.profit as { totals?: Record<string, unknown> }).totals ?? {}) } as NonNullable<OrderDetail['profit']>) : null;
   return (
     <Drawer open onClose={onClose} width="max-w-4xl"
       title={o ? f(t.orders.detail.title, { n: o.order_number }) : t.common.loading}

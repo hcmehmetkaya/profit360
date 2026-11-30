@@ -13,7 +13,7 @@ if ($path === '/app' || str_starts_with($path, '/app/')) {
     header('Content-Type: text/html; charset=utf-8');
     header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
-    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-src https://www.paytr.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     if (is_file($index)) { readfile($index); exit; }
     http_response_code(503); echo 'Panel derlenmemiş: cd frontend && npm ci && npm run build'; exit;
 }

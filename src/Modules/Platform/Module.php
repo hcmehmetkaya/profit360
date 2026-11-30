@@ -117,7 +117,7 @@ final class Module extends BaseModule
         }, ['perm' => 'settings.manage']);
 
         // Kârlılık kuralları (firma geneli): ProfitEngine::DEFAULT_RULES anahtarları
-        $r->get('/api/v1/company/profit-rules', fn() => ['rules' => (array)Tenant::setting('profit_rules', [])], ['perm' => 'dashboard.view']);
+        $r->get('/api/v1/company/profit-rules', fn() => ['rules' => RulesValidator::present((array)Tenant::setting('profit_rules', []))], ['perm' => 'dashboard.view']);
         $r->put('/api/v1/company/profit-rules', function (Request $q) {
             $rules = RulesValidator::validate($q->json());
             $before = Tenant::setting('profit_rules', []);
@@ -125,7 +125,7 @@ final class Module extends BaseModule
             Database::tenant()->insert('change_log', ['entity' => 'profit_rules', 'entity_id' => 'company', 'action' => 'update', 'before_data' => $before, 'after_data' => $rules, 'user_id' => $q->user['id'], 'created_at' => date('Y-m-d H:i:s')]);
             Queue::push('profit.recalculate_range', ['from' => date('Y-m-d', strtotime('-400 days')), 'to' => date('Y-m-d'), 'reason' => 'rule_change'], null, 'recalc:rules:' . Tenant::id(), 5);
             Audit::log('profit_rules.updated', 'company:' . Tenant::id(), $rules);
-            return ['rules' => $rules, 'recalculation' => 'queued'];
+            return ['rules' => RulesValidator::present($rules), 'recalculation' => 'queued'];
         }, ['perm' => 'settings.manage']);
 
         // ---------------- kullanıcılar ve davetler

@@ -80,7 +80,7 @@ Paket özellik anahtarları: `profit, costs, orders, products, reports_basic, re
 
 ## Siparişler — modül `Orders` (izin `orders.view`)
 | GET | /orders | filtreler + `status`, `profit_status` (ESTIMATED…), `profitability=loss|low|healthy|missing`, `sort` → satır: `{id,order_number,order_date,marketplace,store_id,store_name,status,status_label,items:[{name,sku,barcode,qty}],item_count,sales_incl_vat,net_sales,product_cost,commission,shipping,ad_cost,other_costs,contribution_profit,margin_pct,profit_status,profit_status_label,flags:[]}` + `meta.totals` (aynı alanların toplamı, eksik veriler hariç) |
-| GET | /orders/{id} | `{order:{...}, lines:[{...line + profit}], profit:{totals..., status, missing, flags, trace:[{component,component_label,amount,basis:"actual"|"estimated"|"rule"|"allocated",refs,note,line_id}], history:[...]}, transactions:[{id,type,type_label,raw_type,amount,tx_date,due_date,payment_date,is_paid,description,needs_review}]}` |
+| GET | /orders/{id} | `{order:{...}, lines:[{...line, profit:{kept_qty,net_sales,unit_cost,product_cost,...,contribution_profit,margin_pct,incomplete}|null}], profit:{totals:{gross_sales,...,contribution_profit,margin_pct,other_costs,expected_payout,...}, status, missing, flags, trace:[{component,component_label,amount,basis:"actual"|"estimated"|"rule"|"allocated",refs,note,line_id}], history:[...]}, transactions:[{id,type,type_label,raw_type,amount,tx_date,due_date,payment_date,is_paid,description,needs_review}]}` |
 | POST | /orders/{id}/recalculate | yeniden hesap (izin `costs.manage`) |
 | PUT | /orders/{id}/lines/{lineId} | `{returned_qty?, return_resellable?}` manuel iade düzeltmesi (`costs.manage`, change_log'a yazılır) |
 | GET | /orders/export | `?format=csv|xlsx` + filtreler (izin `reports.export`) |
