@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/api/profit_summary.v1.json",
+  "title": "GET /api/integration/v1/profit/summary?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD",
+  "description": "Salt okunur kârlılık özeti (daily_summary). Varsayılan son 30 gün, en fazla 366 gün. Para: ondalık string, KDV hariç. Eksik verili (maliyeti bilinmeyen) siparişler kâr toplamına KATILMAZ, incomplete_orders olarak sayılır.",
+  "$defs": {
+    "money": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+    "figures": {
+      "type": "object",
+      "required": ["orders", "incomplete_orders", "net_sales", "contribution_profit", "margin_pct"],
+      "properties": {
+        "orders": { "type": "integer" }, "incomplete_orders": { "type": "integer" }, "loss_orders": { "type": "integer" }, "units_sold": { "type": "integer" },
+        "gross_sales": { "$ref": "#/$defs/money" }, "net_sales": { "$ref": "#/$defs/money" }, "product_cost": { "$ref": "#/$defs/money" },
+        "commission": { "$ref": "#/$defs/money" }, "shipping": { "$ref": "#/$defs/money" }, "service_fee": { "$ref": "#/$defs/money" },
+        "return_cost": { "$ref": "#/$defs/money" }, "ad_cost": { "$ref": "#/$defs/money" }, "contribution_profit": { "$ref": "#/$defs/money" },
+        "expected_payout": { "$ref": "#/$defs/money" },
+        "margin_pct": { "type": ["string", "null"], "pattern": "^-?\\d+\\.\\d{2}$" }
+      }
+    }
+  },
+  "type": "object",
+  "required": ["period", "currency", "totals", "by_store", "data_quality", "generated_at"],
+  "properties": {
+    "period": { "type": "object", "properties": { "from": { "type": "string" }, "to": { "type": "string" } } },
+    "currency": { "const": "TRY" },
+    "totals": { "$ref": "#/$defs/figures" },
+    "by_store": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/figures" }, { "type": "object", "required": ["store_id", "name", "marketplace"], "properties": { "store_id": { "type": "integer" }, "name": { "type": "string" }, "marketplace": { "type": "string" } } }] } },
+    "data_quality": { "type": "object", "properties": { "incomplete_orders": { "type": "integer" }, "note": { "type": "string" } } },
+    "generated_at": { "type": "string" }
+  }
+}

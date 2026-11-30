@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/events/store.limit_reached.v1.json",
+  "title": "store.limit_reached.v1",
+  "description": "Paket limiti dolduğunda (aylık sipariş sayısı ya da mağaza sayısı). Tüketiciler: Alerts (paket yükseltme çağrısı), Billing e-postası, KOBIFIX360'a bildirim (ileride).",
+  "type": "object",
+  "required": ["limit", "max", "current"],
+  "properties": {
+    "limit": { "type": "string", "enum": ["orders_per_month", "stores", "users"] },
+    "max": { "type": "integer" },
+    "current": { "type": "integer" },
+    "period": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}$", "description": "orders_per_month için YYYY-MM" },
+    "store_id": { "type": ["integer", "null"] },
+    "plan": { "type": ["string", "null"] },
+    "skipped_orders": { "type": ["integer", "null"], "description": "limit nedeniyle içe alınmayan sipariş sayısı" }
+  },
+  "additionalProperties": true
+}

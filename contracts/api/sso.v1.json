@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/api/sso.v1.json",
+  "title": "POST /api/integration/v1/sso",
+  "description": "KOBIFIX360 kullanıcısını PROFIT360'a tek oturumla geçirir. İstek HMAC imzalıdır (docs/INTEGRATION_KOBIFIX360.md). Gövdedeki token ayrıca aynı entegrasyon sırrıyla imzalanır: token = base64url(JSON(claims)) + '.' + hex(HMAC-SHA256(secret, base64url(JSON(claims)))). Belirteç tek kullanımlıktır ve en fazla 300 sn geçerlidir.",
+  "type": "object",
+  "properties": {
+    "request": {
+      "type": "object",
+      "required": ["token"],
+      "properties": { "token": { "type": "string", "maxLength": 4096, "pattern": "^[A-Za-z0-9_-]+\\.[a-f0-9]{64}$" } },
+      "additionalProperties": false
+    },
+    "claims": {
+      "type": "object",
+      "required": ["kobifix_tenant", "email", "name", "exp"],
+      "properties": {
+        "kobifix_tenant": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,60}$", "description": "KOBIFIX360 firma kimliği; ilk SSO'da companies.kobifix_tenant ile eşlenir, sonra değiştirilemez" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin", "finance", "operator", "viewer"], "default": "viewer", "description": "Yalnız YENİ üyelikte uygulanır; mevcut rol değiştirilmez; 'owner' verilemez" },
+        "exp": { "type": "integer", "description": "Unix sn; şimdi < exp <= şimdi + 300" },
+        "iat": { "type": "integer" }
+      },
+      "additionalProperties": true
+    },
+    "response": {
+      "type": "object",
+      "required": ["redirect_url", "expires_in", "user_id", "company_id", "role"],
+      "properties": {
+        "redirect_url": { "type": "string", "format": "uri", "description": "Tarayıcının açacağı tek kullanımlık giriş adresi (60 sn)" },
+        "expires_in": { "type": "integer", "const": 60 },
+        "user_id": { "type": "integer" },
+        "company_id": { "type": "integer" },
+        "user_created": { "type": "boolean" },
+        "role": { "type": "string" },
+        "permissions": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

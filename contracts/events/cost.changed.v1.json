@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/events/cost.changed.v1.json",
+  "title": "cost.changed.v1",
+  "description": "Yeni maliyet sürümü (cost_versions satırı) oluşturulduğunda. Tutarlar kuruş tam sayı, KDV hariç. Tüketiciler: ProfitEngine (valid_from'dan itibaren etkilenen siparişler), Alerts, KOBIFIX360'a geri bildirim (ileride).",
+  "type": "object",
+  "required": ["product_id", "cost_version_id", "valid_from", "total", "source"],
+  "properties": {
+    "product_id": { "type": "integer" },
+    "cost_version_id": { "type": "integer" },
+    "sku": { "type": ["string", "null"] },
+    "valid_from": { "type": "string", "description": "YYYY-MM-DD HH:MM:SS (Europe/Istanbul)" },
+    "total": { "type": "integer", "description": "kuruş" },
+    "previous_total": { "type": ["integer", "null"] },
+    "is_correction": { "type": "boolean" },
+    "reason": { "type": ["string", "null"] },
+    "source": { "type": "string", "enum": ["manual", "import", "bulk", "percent", "kobifix"] },
+    "user_id": { "type": ["integer", "null"] }
+  },
+  "additionalProperties": true
+}

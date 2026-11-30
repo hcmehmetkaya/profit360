@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/events/order.imported.v1.json",
+  "title": "order.imported.v1",
+  "description": "Siparişler normalize edilip kaydedildikten sonra (pazaryeri senkronizasyonu, dosya aktarımı ya da KOBIFIX360 entegrasyonu) tenant outbox'a yazılır. Tüketiciler: ProfitEngine (yeniden hesap), Alerts. Yük satır verisi içermez, yalnız kimlikler.",
+  "type": "object",
+  "required": ["store_id", "order_ids", "source"],
+  "properties": {
+    "store_id": { "type": ["integer", "null"] },
+    "order_ids": { "type": "array", "items": { "type": "integer" }, "maxItems": 1000 },
+    "new": { "type": "integer", "minimum": 0 },
+    "updated": { "type": "integer", "minimum": 0 },
+    "source": { "type": "string", "enum": ["api", "import", "manual", "kobifix", "demo"] },
+    "sync_run_id": { "type": ["integer", "null"] },
+    "import_id": { "type": ["integer", "null"] }
+  },
+  "additionalProperties": true
+}

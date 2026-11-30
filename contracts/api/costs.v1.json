@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/api/costs.v1.json",
+  "title": "POST /api/integration/v1/costs — maliyet öğesi",
+  "description": "Birim maliyet (KDV HARİÇ). 'total' ya da bileşenler verilir; ikisi birden verilirse bileşen toplamı total ile eşleşmelidir. Her öğe yeni bir maliyet SÜRÜMÜ oluşturur (geçmiş değiştirilmez). Geçmişe dönük düzeltme (valid_from < bugün ve önceki sürüm var) entegrasyonda v1'de işleyicinin izin kuralına tabidir; düzeltmeler panelden gerekçeyle yapılmalıdır. Bağlayıcı alanlar: GET /api/integration/v1/schema/costs.",
+  "allOf": [{ "$ref": "batch.v1.json" }],
+  "properties": {
+    "items": {
+      "items": {
+        "type": "object",
+        "anyOf": [{ "required": ["sku"] }, { "required": ["barcode"] }, { "required": ["kobifix_product_id"] }],
+        "properties": {
+          "kobifix_product_id": { "type": "string" },
+          "sku": { "type": "string" },
+          "barcode": { "type": "string" },
+          "total": { "$ref": "batch.v1.json#/$defs/money" },
+          "purchase": { "$ref": "batch.v1.json#/$defs/money" },
+          "raw_material": { "$ref": "batch.v1.json#/$defs/money" },
+          "labor": { "$ref": "batch.v1.json#/$defs/money" },
+          "energy": { "$ref": "batch.v1.json#/$defs/money" },
+          "packaging": { "$ref": "batch.v1.json#/$defs/money" },
+          "waste": { "$ref": "batch.v1.json#/$defs/money" },
+          "freight": { "$ref": "batch.v1.json#/$defs/money" },
+          "customs": { "$ref": "batch.v1.json#/$defs/money" },
+          "overhead": { "$ref": "batch.v1.json#/$defs/money" },
+          "valid_from": { "$ref": "batch.v1.json#/$defs/date" },
+          "reason": { "type": "string", "maxLength": 500 }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/api/products.v1.json",
+  "title": "POST /api/integration/v1/products — ürün öğesi",
+  "description": "Önerilen v1 alanları. Bağlayıcı alan listesi Catalog modülünün 'products' işleyicisinden gelir: GET /api/integration/v1/schema/products. Eşleştirme sırası: kobifix_product_id → sku → barcode.",
+  "allOf": [{ "$ref": "batch.v1.json" }],
+  "properties": {
+    "items": {
+      "items": {
+        "type": "object",
+        "required": ["sku", "name"],
+        "properties": {
+          "kobifix_product_id": { "type": "string", "maxLength": 64 },
+          "sku": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "barcode": { "type": "string", "maxLength": 120 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "brand": { "type": "string", "maxLength": 160 },
+          "category": { "type": "string", "maxLength": 200 },
+          "vat_pct": { "$ref": "batch.v1.json#/$defs/pct" },
+          "desi": { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" },
+          "is_manufactured": { "type": ["boolean", "string"] },
+          "active": { "type": ["boolean", "string"] }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

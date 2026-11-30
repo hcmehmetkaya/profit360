@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profit360.kobifix/contracts/api/orders.v1.json",
+  "title": "POST /api/integration/v1/orders — sipariş KALEMİ öğesi",
+  "description": "Bir öğe = bir sipariş kalemi (aynı order_number'a ait kalemler aynı istekte gönderilmelidir). Mükerrer önleme (store, order_number/paket, line_id) anahtarıyla işleyicidedir; aynı veri tekrar gönderilirse güncellenir, çoğaltılmaz. Müşteri kişisel verisi (ad, adres, telefon) GÖNDERİLMEZ; yalnız il. Tutarlar KDV DAHİL ondalık string. options.store_id: hedef PROFIT360 mağazası. Bağlayıcı alanlar: GET /api/integration/v1/schema/orders.",
+  "allOf": [{ "$ref": "batch.v1.json" }],
+  "properties": {
+    "items": {
+      "items": {
+        "type": "object",
+        "required": ["order_number", "order_date", "qty", "unit_price"],
+        "properties": {
+          "order_number": { "type": "string", "maxLength": 80 },
+          "package_id": { "type": "string", "maxLength": 120 },
+          "line_id": { "type": "string", "maxLength": 120 },
+          "order_date": { "$ref": "batch.v1.json#/$defs/date" },
+          "status": { "type": "string", "enum": ["CREATED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED", "PARTIALLY_RETURNED", "UNDELIVERED"] },
+          "marketplace": { "type": "string" },
+          "sku": { "type": "string" },
+          "barcode": { "type": "string" },
+          "name": { "type": "string" },
+          "qty": { "type": "string", "pattern": "^\\d+$" },
+          "unit_price": { "$ref": "batch.v1.json#/$defs/money" },
+          "seller_discount": { "$ref": "batch.v1.json#/$defs/money" },
+          "marketplace_discount": { "$ref": "batch.v1.json#/$defs/money" },
+          "vat_pct": { "$ref": "batch.v1.json#/$defs/pct" },
+          "commission_pct": { "$ref": "batch.v1.json#/$defs/pct" },
+          "cancelled_qty": { "type": "string", "pattern": "^\\d+$" },
+          "returned_qty": { "type": "string", "pattern": "^\\d+$" },
+          "customer_city": { "type": "string", "maxLength": 80 }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

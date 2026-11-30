@@ -13,6 +13,11 @@ return [
     'session' => ['secure' => true],
     'mail' => ['driver' => 'smtp', 'from' => 'no-reply@ornek.com', 'from_name' => 'KOBIFIX PROFIT360',
         'smtp' => ['host' => 'smtp.ornek.com', 'port' => 587, 'encryption' => 'tls', 'username' => '', 'password' => '']],
-    'billing' => ['trial_days' => 14, 'providers' => ['manual'], 'bank_info' => "Banka: ...\nIBAN: TR..\nAlıcı: ..."],
+    'billing' => ['trial_days' => 14, 'providers' => ['manual'], 'bank_info' => "Banka: ...\nIBAN: TR..\nAlıcı: ...",
+        // PayTR iFrame (dönemsel tek seferlik ödeme). Boşsa kartla ödeme kapalı. test_mode varsayılan AÇIK: canlı tahsilat için false verin.
+        // PayTR panelinde Bildirim URL: https://ALAN_ADI/api/v1/billing/paytr/callback
+        'paytr' => ['merchant_id' => '', 'key' => '', 'salt' => '', 'test_mode' => true, 'max_installment' => 0],
+        // iyzico abonelik: kimlik bilgisi + tekrarlayan ödeme akışı doğrulanana kadar ETKİN DEĞİL (IyzicoProvider::VERIFIED, bayrak billing_iyzico)
+        'iyzico' => []],
     'trusted_proxies' => [],
 ];

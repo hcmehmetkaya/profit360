@@ -129,28 +129,63 @@ Rapor anahtarları: `sales_daily, sales_weekly, sales_monthly, order_profit, pro
 
 ## Kurulum ve demo — modül `Onboarding`, `Demo`
 | GET | /onboarding | `{percent, steps:[{key:"company"|"store"|"import"|"costs"|"report",label,done,url}]}` |
-| POST | /demo/start | kullanıcıya ait yalıtılmış demo firması oluşturur/açar → `me` (aktif firma = demo) |
-| POST | /demo/reset | demo verisini sıfırla |
+| POST | /demo/start | (UYGULANDI, auth `user`) kullanıcı başına BİR yalıtılmış demo firması (is_demo=1, kendi veritabanı, abonelik gerekmez) oluşturur/açar → `me` + `demo_company_id` (aktif firma = demo). Veri: 2 mağaza (trendyol, hepsiburada; kimlik bilgisi yok), 40 ürün (üretim maliyetli + 2 maliyetsiz), ~90 gün × ~8 sipariş (iptal/iade), finans hareketleri, giderler, reklam; hepsi `ProfitService` ile hesaplanmış. Belirlenimci tohum. |
+| POST | /demo/reset | (UYGULANDI, izin `settings.manage`) yalnız demo firmasında ve yalnız oluşturan kullanıcı: demo veritabanı kaldırılıp yeniden kurulur ve aynı veri yeniden üretilir → `me` |
 
-## Abonelik — modül `Billing` (izin `billing.manage`, salt-okunur abonelikte de çalışır)
-| GET | /billing/overview | abonelik + ödeme geçmişi + olaylar + mevcut sağlayıcılar `providers:["manual","paytr"?]` + havale bilgisi |
-| POST | /billing/checkout | `{plan_code, billing_period, coupon_code?, provider:"manual"|"paytr"}` → manual: `{payment_id, status:"pending", bank_info, reference}` ; paytr: `{payment_id, iframe_token}` |
-| POST | /billing/coupon/validate | `{code, plan_code}` → indirimli tutar |
-| POST | /billing/change-plan | `{plan_code}` yükseltme → yeni ödeme; düşürme → dönem sonunda (`pending_plan`) |
-| POST | /billing/cancel | dönem sonunda iptal · POST /billing/resume |
-| POST | /billing/paytr/callback | PayTR bildirimi (imza doğrulamalı, `auth: webhook`) |
+## Abonelik — modül `Billing` (UYGULANDI; izin `billing.manage`, salt-okunur abonelikte de çalışır)
+Fiyatlar **KDV hariç**. Ödeme satırı: `amount` (liste), `discount` (kupon), `vat` (%20 × (amount−discount)), `total` (tahsil edilen). Yıllık fiyat tanımlı değilse 12 × aylık. Otomatik yenileme YOK (dönemsel tek seferlik ödeme); iyzico tekrarlayan ödeme doğrulanana kadar kapalı (bayrak `billing_iyzico`).
+| Yöntem | Yol | Gövde / Not |
+|---|---|---|
+| GET | /billing/overview | `{subscription, plans, payments:[payment], events:[...], providers:["manual","paytr"?], bank_info, paytr:{enabled,test_mode}, vat_pct, auto_renew:false, notes}` |
+| GET | /billing/payments · /billing/events | ödeme ve abonelik olay geçmişi |
+| POST | /billing/quote | `{plan_code, billing_period, coupon_code?}` → `{plan_code,plan_name,billing_period,amount,discount,vat,vat_pct,total,currency,coupon}` |
+| POST | /billing/coupon/validate | `{code, plan_code, billing_period?}` → `{valid:true, ...quote}`; geçersiz → 422 `fields.coupon_code` |
+| POST | /billing/checkout | `{plan_code, billing_period:"monthly"|"yearly", coupon_code?, provider:"manual"|"paytr"}` → ortak: `{payment_id, provider, purpose:"subscribe"|"renewal"|"upgrade", reference, quote, payment}`; manual: `+{status:"pending", bank_info, message}` (referans `P360-XXXXXX`, açıklamaya yazılır); paytr: `+{status:"pending", iframe_token, iframe_url, is_test}`. ENTERPRISE → 422 `custom_quote`. Ücretli dönemde alt pakete checkout → 422 `downgrade_requires_change_plan`. |
+| POST | /billing/change-plan | `{plan_code, provider?, coupon_code?}` → `{action:"upgrade"|"downgrade_scheduled"|"downgrade_cancelled"|"checkout", ...}`. **Yükseltme**: hedef paket için yeni ödeme (checkout yanıtı); ödendiğinde yeni paket ŞİMDİ başlar ve tam dönem ücretlendirilir — eski paketin kalan günleri iade/mahsup edilmez. **Düşürme**: ödeme yok, `pending_plan` dönem sonunda housekeeping ile uygulanır. Aynı paket + bekleyen düşürme → düşürme iptal. Ücretli dönem yoksa normal checkout. |
+| POST | /billing/cancel | `{reason?}` dönem sonunda iptal (`cancel_at_period_end`, durum `cancelled_active`; dönem bitene kadar kullanım sürer) · POST /billing/resume (dönem bitmeden geri al) |
+| POST | /billing/enterprise-request | `{message, phone?}` → `contact_requests(kind=enterprise)`; ENTERPRISE için ödeme yok |
+| POST | /billing/paytr/callback | PayTR bildirimi (`auth: webhook`, oturum/CSRF yok, form-urlencoded). İmza `base64(HMAC-SHA256(merchant_oid+salt+status+total_amount, key))` `hash_equals` ile; geçersiz → 400. Kilit altında idempotent; kayıttan sonra düz metin `OK`. Test modu ödemesi `is_test=1` kaydedilir ve **aboneliği asla aktive etmez**; eksik tahsilat → `failed` (inceleme). |
 
-## Destek
-| GET/POST | /support/tickets | kullanıcı tarafı talepler |
-| GET/POST | /support/tickets/{id}/messages | |
-| POST | /support/access-grants | `{hours:24|72, reason}` firma sahibi destek ekibine süreli veri erişimi verir · DELETE iptal |
+Dönem kuralları: yeni abonelikte deneme süresi devam ediyorsa ödenen dönem deneme bitiminden başlar; aynı paketin yenilemesi mevcut dönem bitiminden başlar. Aktivasyon tek kapıdan: doğrulanmış PayTR bildirimi ya da super admin havale onayı → `SubscriptionService::activateFromPayment`.
+Kuponlar: `percent` (baz puan) | `amount` (kuruş, tutarı aşamaz), paket kısıtı, son kullanma, en fazla kullanım (ödeme oluşturulurken atomik rezerve; ödeme reddedilir/başarısız/24 saatte tamamlanmazsa geri alınır), firma başına bir kez, `first_payment_only`.
+PayTR yapılandırması: `config billing.paytr = {merchant_id, key, salt, test_mode (varsayılan AÇIK), max_installment}`; eksikse sağlayıcı kapalı. Kart verisi hiçbir zaman saklanmaz.
 
-## KVKK / veri — (izin `data.manage`, yalnız firma sahibi)
-| POST | /data/export | firma verisinin tamamı (zip: CSV'ler) → `{export_id}` |
-| POST | /data/delete-company | `{confirm_name}` → firma silinir (30 gün içinde geri alınabilir işaretleme, sonra veritabanı kaldırılır) |
+## Destek — modül `Support` (UYGULANDI; izin `dashboard.view`, abonelik süresi dolmuş olsa da çalışır)
+| GET/POST | /support/tickets | liste · `{subject, message, priority?:"low"|"normal"|"high"|"urgent"}` |
+| GET | /support/tickets/{id} | talep + mesajlar |
+| GET/POST | /support/tickets/{id}/messages | `{body}` (kapalı talebe yazmak yeniden açar) · POST /support/tickets/{id}/close |
+| GET/POST | /support/access-grants | (yalnız firma sahibi, `data.manage`) `{hours:24|72, reason}` destek ekibine süreli finans ÖZETİ erişimi · DELETE /support/access-grants/{id} geri al |
 
-## Super Admin — `/api/v1/admin/*` (auth `superadmin`; her işlem `audit_log`'a)
-`GET /admin/metrics` (kullanıcı, firma, aktif/deneme/iptal abonelik, MRR, ARR, paket dağılımı, churn %), `GET /admin/companies` (+arama), `GET /admin/companies/{id}` (finans verisi YOK — yalnız aktif support_access_grant varsa özet), `POST /admin/companies/{id}/suspend|activate`, `PUT /admin/companies/{id}/subscription` (manuel aktivasyon / uzatma / özel limit), `GET/POST/PUT /admin/plans`, `GET/POST/PUT /admin/coupons`, `GET /admin/payments` + `POST /admin/payments/{id}/approve|reject` (manuel havale), `GET /admin/users` + `POST /admin/users/{id}/disable|enable`, `GET/POST /admin/tickets`, `GET /admin/integration-errors`, `GET /admin/jobs` + `POST /admin/jobs/{id}/retry`, `GET /admin/health`, `GET/PUT /admin/maintenance`, `GET/PUT /admin/feature-flags`, `GET /admin/audit`.
+## KVKK / veri — modül `Data` (UYGULANDI; izin `data.manage`, yalnız firma sahibi; abonelikten bağımsız) — ayrıntı `docs/KVKK.md`
+| POST | /data/export | firma verisinin tamamı (zip: tablo başına CSV, sırlar hariç) → `{export_id, status:"queued", ...}` |
+| GET | /data/exports · /data/exports/{id} | durum `{id,status,size_bytes,tables,created_at,finished_at,expires_at,download_url}` |
+| GET | /data/exports/{id}/download | zip (24 saat geçerli; sonra 410) |
+| POST | /data/delete-company | `{confirm_name}` birebir firma adı → `{ok, deleted_at, purge_after}`; firma `deleted`, 30 gün sonra veritabanı kaldırılır |
 
-## KOBIFIX360 entegrasyonu — `/api/integration/v1/*` (HMAC imzalı, `contracts/` altında JSON şemaları)
+## Super Admin — `/api/v1/admin/*` (UYGULANDI; auth `superadmin`; her değişiklik `audit_log`'a actor_type `superadmin`)
+| Yöntem | Yol | Not |
+|---|---|---|
+| GET | /admin/metrics | `{users, companies, subscriptions:{active,trialing,past_due,cancelled,expired}, mrr, arr, plan_distribution, churn_30d_pct, churned_30d, revenue_30d, pending_manual_payments, open_tickets}` — MRR: demo olmayan, etkin `active` aboneliklerin paket fiyatının aylık eşdeğeri (KDV hariç); ARR = 12 × MRR; churn = son 30 günde ücretliden `expired`'a düşen / (aktif + düşen) |
+| GET | /admin/companies | `?q=&status=&plan=&is_demo=&page=` (ad, slug, vergi no, kullanıcı e-postası) |
+| GET | /admin/companies/{id} | firma, üyeler, abonelik, ödemeler, olaylar, talepler, entegrasyon olayları; **finans verisi YOK** — yalnız etkin destek erişimi varken `financial_summary` (daily_summary toplamları; görüntüleme denetime yazılır) |
+| POST | /admin/companies/{id}/suspend · /activate · /restore | `{reason}` (askıya almada zorunlu); restore: silinmiş ve veritabanı kaldırılmamış firma |
+| PUT | /admin/companies/{id}/subscription | `{reason (zorunlu), plan_code?, status?, billing_period?, extend_days?, current_period_end?, trial_ends_at?, custom_limits?:{stores,orders_per_month,users,companies}|null}` |
+| GET/POST | /admin/plans · PUT/DELETE /admin/plans/{code} | fiyatlar ondalık string (KDV hariç), limitler, özellikler; kullanımda olan paket silinmez, pasifleşir |
+| GET/POST | /admin/coupons · PUT/DELETE /admin/coupons/{code} | `{code, kind:"percent"|"amount", value, plan_codes?, max_redemptions?, valid_until?, first_payment_only?, active?}` |
+| GET | /admin/payments | `?status=&provider=&company_id=&q=` |
+| POST | /admin/payments/{id}/approve · /reject | yalnız `manual` + `pending`; approve `{note?, bank_reference?}` → aktivasyon; reject `{reason}` |
+| GET | /admin/users · POST /admin/users/{id}/disable · /enable | kendini devre dışı bırakamaz |
+| GET | /admin/tickets · /admin/tickets/{id} · POST /admin/tickets/{id}/messages `{body, status?}` · PUT /admin/tickets/{id} `{status?, priority?}` · GET /admin/support-access-grants | |
+| GET | /admin/integration-errors (= /admin/integration-events) | `?level=error,warning&company_id=&code=` |
+| GET | /admin/jobs · POST /admin/jobs/{id}/retry | yalnız `dead` iş yeniden denenir |
+| GET | /admin/health | `{db, queue:{backlog, scheduled, running, dead, oldest_queued_age_seconds, stale_running}, mail:{pending, failed, failed_24h}, disk:{free_bytes,total_bytes,free_pct}, integration_errors_24h, maintenance, ok}` |
+| GET/PUT | /admin/maintenance | `{enabled, message?}` |
+| GET | /admin/feature-flags · PUT/DELETE /admin/feature-flags/{key} | `{enabled, rule?:{companies:[id],plans:[code]}, description?}` |
+| GET | /admin/audit | `?company_id=&user_id=&actor_type=&action=(önek)&date_from=&date_to=` |
+| GET | /admin/contact-requests | `?kind=enterprise` |
+CLI: `php bin/create-superadmin.php <e-posta> "<Ad>" [şifre]` (super admin = `users.is_superadmin`). Yedek: `bin/backup.php`, `bin/restore.php`.
+
+## KOBIFIX360 entegrasyonu — `/api/integration/v1/*` (UYGULANDI; HMAC imzalı, `contracts/` altında JSON şemaları)
+Anahtar yönetimi (firma sahibi, oturumlu): `GET/POST /api/v1/integration/keys`, `POST /api/v1/integration/keys/{id}/rotate`, `DELETE /api/v1/integration/keys/{id}`.
+İmzalı uçlar: `GET /ping`, `POST /sso`, `GET /sso/consume?ticket=` (tarayıcı), `POST /products|/costs|/orders` (≤500 öğe), `GET /schema/{kind}`, `GET /profit/summary`.
 Bkz. `docs/INTEGRATION_KOBIFIX360.md`.
