@@ -23,11 +23,14 @@ abstract class ApiTestCase extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        Config::load(['env' => 'testing', 'db' => ['platform' => 'p360_test_platform', 'tenant_prefix' => 'p360_test_t_'], 'mail' => ['driver' => 'log']]);
+        // Paralel çalışan test süreçleri birbirinin veritabanını silmesin: P360_TEST_PREFIX=p360_x1_ gibi
+        $px = getenv('P360_TEST_PREFIX') ?: 'p360_test_';
+        if (!preg_match('/^p360_[a-z0-9]+_$/', $px)) throw new \RuntimeException('P360_TEST_PREFIX biçimi: p360_<harf/rakam>_');
+        Config::load(['env' => 'testing', 'db' => ['platform' => $px . 'platform', 'tenant_prefix' => $px . 't_'], 'mail' => ['driver' => 'log']]);
         App::resetForTests();
         $srv = Database::server();
-        foreach ($srv->query("SHOW DATABASES LIKE 'p360_test_%'")->fetchAll(\PDO::FETCH_COLUMN) as $db) $srv->exec("DROP DATABASE `$db`");
-        $srv->exec("CREATE DATABASE p360_test_platform CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        foreach ($srv->query("SHOW DATABASES")->fetchAll(\PDO::FETCH_COLUMN) as $db) if (str_starts_with($db, $px)) $srv->exec("DROP DATABASE `$db`");
+        $srv->exec("CREATE DATABASE `{$px}platform` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         Database::reset();
         Migrator::run(Database::platform(), 'platform');
         App::get();

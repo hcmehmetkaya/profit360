@@ -15,7 +15,7 @@ final class SecurityTest extends ApiTestCase
         $this->assertSame('owner', $j['role']);
         $this->assertSame('trialing', $j['subscription']['status']);
         $c = Database::platform()->one("SELECT * FROM companies WHERE id=?", [$j['company_id']]);
-        $this->assertSame('p360_test_t_' . $j['company_id'], $c['db_name']);
+        $this->assertSame((getenv('P360_TEST_PREFIX') ?: 'p360_test_') . 't_' . $j['company_id'], $c['db_name']);
         $this->assertNotEmpty(Database::server()->query("SHOW DATABASES LIKE '{$c['db_name']}'")->fetchAll());
     }
 
