@@ -47,7 +47,7 @@
           "merchantSku": "KUPA-001",
           "quantity": 2,
           "price": 149.9,
-          "amount": 299.8,
+          "amount": 149.9,
           "discount": 20.0,
           "lineSellerDiscount": 15.0,
           "lineTyDiscount": 5.0,

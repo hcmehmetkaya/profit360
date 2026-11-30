@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.5.6] — 2026-12-01 · Çok adetli Trendyol siparişleri
+- **Kritik düzeltme:** Trendyol satırındaki `amount` ve indirim BİRİM başınadır (HİKWO sipariş 11892951781, Trendyol paneliyle karşılaştırıldı: 3 × 349,00; 3 × 57,33 indirim; net 717,52). Önceki sürüm fiyatı adede bölüyor, indirimi tek sayıyordu → çok adetli siparişlerde ciro ve kâr hatalıydı.
+- Güncellemeler artık tüm siparişleri motorun güncel sürümüyle yeniden hesaba alır (`bin/recalc-all.php`).
+- `bin/probe-trendyol-cargo.php`: gerçek kargo bedellerinin Trendyol'da nerede geldiğini keşfeden salt-okunur komut (resmî doküman bu ortamdan erişilemedi).
+
 ## [0.5.5] — 2026-12-01 · HİKWO gerçek Trendyol verisiyle bulunan düzeltmeler
 - **Kritik düzeltme:** Trendyol finans yanıtında işlem türü Türkçe etiketle geliyor ("Satış", "İndirim", "Kupon"). Tanınmadığı için satış hakedişi "diğer alacak" sayılıp kârı şişiriyordu (ör. sipariş 11867858679: %94 marj). Sınıflandırma artık sorgulanan türe göre; Türkçe etiketler yedek eşlemede. Satış satırındaki gerçek komisyon da artık okunuyor.
 - **Güvenlik ağı:** sınıflandırılamamış ve incelenmemiş alacak kârı artırmaz (`unclassified_credit_excluded`).

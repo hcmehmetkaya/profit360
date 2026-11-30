@@ -59,9 +59,9 @@ final class MarketplaceAdapterTest extends TestCase
         $this->assertSame('9001', $l1->externalLineId);
         $this->assertSame('KUPA-001', $l1->sku);
         $this->assertSame(2, $l1->qty);
-        $this->assertSame(14990, $l1->unitPrice);            // 299,80 / 2 (KDV dahil)
-        $this->assertSame(1500, $l1->sellerDiscount);        // lineSellerDiscount
-        $this->assertSame(500, $l1->marketplaceDiscount);    // lineTyDiscount
+        $this->assertSame(14990, $l1->unitPrice);            // birim fiyat alanı (KDV dahil)
+        $this->assertSame(3000, $l1->sellerDiscount);        // lineSellerDiscount 15,00 × 2 adet (birim başına — HİKWO ile doğrulandı)
+        $this->assertSame(1000, $l1->marketplaceDiscount);   // lineTyDiscount 5,00 × 2 adet
         $this->assertNull($l2->sku, 'Trendyol alan adını değer olarak gönderdiğinde ("merchantSku") yok sayılır');
         $this->assertSame(9900, $l2->unitPrice);
         // KVKK: ham yükte kişisel veri yok, il kalır
@@ -205,5 +205,37 @@ final class MarketplaceAdapterTest extends TestCase
         $this->assertSame([TxType::OTHER_CREDIT, true], [$t, $review]);
         [$t] = MarketplaceMapping::classify(MarketplaceMapping::DEFAULTS['trendyol'], 'DeductionInvoices', 'İade Kargo Bedeli', -500);
         $this->assertSame(TxType::RETURN_SHIPPING, $t);
+    }
+
+    /** HİKWO gerçek siparişi 11892951781: 3 adet, birim 349,00; satır indirimi 57,33. amount BİRİM tutardır, adede bölünmez. */
+    public function testTrendyolMultiQtyLineUsesUnitPrice(): void
+    {
+        $a = $this->ty(new FakeHttpClient());
+        $pkg = ['shipmentPackageId' => 900001, 'orderNumber' => '11892951781', 'orderDate' => 1796076300000, 'shipmentPackageStatus' => 'Picking',
+            'lines' => [['id' => 77001, 'quantity' => 3, 'price' => 349.0, 'amount' => 349.0, 'discount' => 57.33, 'barcode' => '5645FHDFHGDF44', 'merchantSku' => '5645FHDFHGDF44', 'productName' => 'Premium Taş Tozu']]];
+        $o = $a->mapPackage($pkg);
+        $l = $o->lines[0];
+        // Trendyol paneli: 3 satır × (349,00 − 57,33 indirim − 52,50 komisyon) → net 717,52
+        $this->assertSame([3, 34900, 17199], [$l->qty, $l->unitPrice, $l->sellerDiscount]);
+        $this->assertSame(87501, $l->qty * $l->unitPrice - $l->sellerDiscount);   // satıcı geliri KDV dahil: 1.047,00 − 171,99
+        // birim fiyat alanı yoksa amount yine BİRİM kabul edilir
+        unset($pkg['lines'][0]['price']);
+        $this->assertSame(34900, $a->mapPackage($pkg)->lines[0]->unitPrice);
+    }
+
+    /** HİKWO gerçek verisi: finans yanıtında transactionType Türkçe ("Satış"); sorgulanan tür esas alınır, etiket yedek eşlenir. */
+    public function testTrendyolLocalizedFinanceTypes(): void
+    {
+        $a = $this->ty(new FakeHttpClient());
+        $w = [];
+        $x = ['id' => 'f1', 'transactionType' => 'Satış', 'credit' => 274.0, 'debt' => 0, 'commissionAmount' => 50.06, 'orderNumber' => '11867858679', 'barcode' => '6456TY4564544', 'transactionDate' => 1796000000000];
+        $byQuery = $a->mapFinance($x, 'trendyol.settlement', $w, 'Sale');
+        $this->assertSame(['SALE', 'COMMISSION'], array_map(fn($t) => $t->type, $byQuery));
+        $this->assertSame([27400, -5006], array_map(fn($t) => $t->amount, $byQuery));
+        $this->assertFalse($byQuery[0]->needsReview);
+        $byLabel = $a->mapFinance($x, 'trendyol.settlement', $w);                 // sorgu türü bilinmeden (ham kayıttan)
+        $this->assertSame('SALE', $byLabel[0]->type);
+        $coupon = $a->mapFinance(['id' => 'f2', 'transactionType' => 'Kupon', 'credit' => 0, 'debt' => 10.0, 'transactionDate' => 1796000000000], 'trendyol.settlement', $w);
+        $this->assertSame(['COUPON', -1000], [$coupon[0]->type, $coupon[0]->amount]);
     }
 }

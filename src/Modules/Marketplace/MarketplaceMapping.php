@@ -51,6 +51,8 @@ final class MarketplaceMapping
             'commission_vat_included' => true,       // commissionAmount KDV dahil mi
             'deduction_vat_included' => true,        // DeductionInvoices tutarları KDV dahil mi
             'fee_vat_bp' => 2000,
+            'line_amount_is_unit' => true,
+            'line_discount_is_unit' => true,         // ✅ doğrulandı (HİKWO, Trendyol panel karşılaştırması): satır indirimi birim başınadır           // ✅ doğrulandı (HİKWO): satırdaki amount / lineGrossAmount birim tutardır (price yoksa kullanılır)
             'aggregate_discount_funded_by' => 'seller', // satırda yalnız toplam "discount" varsa: seller | marketplace
             'vat_rate_fields' => [],                 // satırda KDV oranı (yüzde) taşıyan alan adları, ör. ["vatBaseAmount"] — doğrulanınca açılır
             'unpacked_as_cancelled' => true,         // UnPacked (bölünen) paket: yeni paketler geldiği için eski paket gelir üretmez

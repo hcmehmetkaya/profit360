@@ -118,3 +118,10 @@ Not: staging'de `robots.txt` arama motorlarını zaten engeller.
 
 ## Canlıya geçiş (staging + HİKWO pilotu doğrulandıktan sonra)
 Aynı adımlar: yeni paket → `~/production`; cPanel → Domains → `profit360.app` belge kökü `production/public` (ana alan adında değiştirilemiyorsa: `public_html`'i yedekleyip `ln -s ~/production/public ~/public_html`); veritabanı kullanıcısı `profit360_prod` + `GRANT ALL PRIVILEGES ON \`p360\_%\`.*`; sihirbazda ortam `production`, adres `https://profit360.app`, önek `p360_`. Ayrıntı: DEPLOYMENT.md.
+
+## Güncelleme (her yeni paket)
+Zip'i File Manager'da **ev dizinine** (`/home/profit360`, hiçbir klasörün içine değil) yükleyin, açmayın. Konsolda (`su -s /bin/bash - profit360` sonrası):
+```bash
+cd ~ && unzip -o -q profit360-<sürüm>.zip && bash ~/profit360-<sürüm>/bin/update.sh ~/staging && rm -rf ~/profit360-<sürüm> ~/profit360-<sürüm>.zip
+```
+Betik: yedek alır, kodu yeniler (config ve storage korunur), veritabanını günceller, izinleri düzeltir, kârlılığı motorun güncel sürümüyle yeniden hesaba kuyruğa alır.

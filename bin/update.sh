@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kurulu bir PROFIT360'ı yeni paketle günceller. config/config.php ve storage/ (veriler, kayıtlar, yedekler) KORUNUR.
 # Kullanım (hesap kullanıcısıyla, ör. profit360):
-#   cd ~ && unzip -q profit360-<sürüm>.zip && bash ~/profit360-<sürüm>/bin/update.sh ~/staging
+#   cd ~ && unzip -o -q profit360-<sürüm>.zip && bash ~/profit360-<sürüm>/bin/update.sh ~/staging
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DST="${1:?Hedef klasör gerekli, ör. ~/staging}"
@@ -18,5 +18,6 @@ cp -a "$SRC/config/config.example.php" "$DST/config/config.example.php"
 find "$DST" -path "$DST/storage" -prune -o -path "$DST/config" -prune -o -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
 chmod 600 "$DST/config/config.php"; chmod -R go-rwx "$DST/storage" "$DST/config"
 echo "• Veritabanı güncellemesi…"; "$PHP" "$DST/bin/migrate.php" | tail -n 3
+echo "• Kârlılık yeniden hesabı kuyruğa…"; "$PHP" "$DST/bin/recalc-all.php" || true
 for d in src bin vendor public contracts docs; do rm -rf "$DST/$d.old"; done
 echo "✓ Güncellendi. Eski sürüme dönmek gerekirse: önceki paketle aynı komutu çalıştırın."

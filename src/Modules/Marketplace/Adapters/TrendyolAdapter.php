@@ -123,15 +123,21 @@ final class TrendyolAdapter extends BaseAdapter
         foreach ((array)($p['lines'] ?? []) as $i => $l) {
             if (!is_array($l)) continue;
             $qty = max(1, (int)($l['quantity'] ?? 1));
+            // Birim fiyat: önce birim fiyat alanı. HİKWO gerçek verisi (2026-12-01, sipariş 11892951781, 3 adet) amount/lineGrossAmount'un
+            // SATIR TOPLAMI değil BİRİM tutar olduğunu gösterdi (eski kod adede bölüyordu → çok adetli siparişlerde ciro adet kadar düşük).
+            $priceField = self::f($l, 'price', 'lineUnitPrice');
             $gross = self::f($l, 'lineGrossAmount', 'amount');
-            $unit = $gross !== null ? Money::mulDiv($this->money($gross, $warnings), 1, $qty) : $this->money(self::f($l, 'price', 'lineUnitPrice'), $warnings);
-            if ($gross === null && $unit === 0) $unit = 0;
+            if ($priceField !== null) $unit = $this->money($priceField, $warnings);
+            elseif ($gross !== null) $unit = ($this->map['line_amount_is_unit'] ?? true) ? $this->money($gross, $warnings) : Money::mulDiv($this->money($gross, $warnings), 1, $qty);
+            else { $unit = 0; $warnings[] = 'Trendyol satırında fiyat alanı yok: ' . (string)($l['barcode'] ?? ''); }
             if (array_key_exists('lineSellerDiscount', $l) || array_key_exists('lineTyDiscount', $l)) {
                 $sd = $this->money($l['lineSellerDiscount'] ?? 0, $warnings); $md = $this->money($l['lineTyDiscount'] ?? 0, $warnings);
             } else {
                 $d = $this->money(self::f($l, 'discount'), $warnings);
                 [$sd, $md] = ($this->map['aggregate_discount_funded_by'] ?? 'seller') === 'marketplace' ? [0, $d] : [$d, 0];
             }
+            // İndirim de BİRİM başınadır (HİKWO, sipariş 11892951781: panelde 3 × 57,33 = 171,98) → satır toplamına çevrilir
+            if ($this->map['line_discount_is_unit'] ?? true) { $sd *= $qty; $md *= $qty; }
             $lst = (string)($l['orderLineItemStatusName'] ?? '');
             $cancelled = $pkgCancelled || in_array($lst, ['Cancelled', 'UnSupplied'], true) ? $qty : 0;
             $returned = !$cancelled && ($pkgReturned || $lst === 'Returned') ? $qty : 0;
