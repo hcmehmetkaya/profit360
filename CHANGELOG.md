@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.5.7] — 2026-12-01 · Finans–sipariş eşleşmesi ve yeniden işleme
+- **Kritik düzeltme:** HİKWO verisinde 8.608 satış hareketinden yalnız 6'sı siparişine bağlıydı (1.512 sipariş numarası iki tarafta ortak olduğu halde). Her senkron sonunda bağlanmamış hareketler toplu olarak yeniden eşleştirilir (tek paket: sipariş no; çok paket: barkod). Eşleşen siparişlerin kârı yeniden hesaplanır.
+- `bin/reprocess-orders.php`: kayıtlı siparişleri saklanan ham Trendyol verisinden güncel kurallarla yeniden işler (0.5.6 birim fiyat/indirim düzeltmesi eski siparişlere uygulanır, ürün satış fiyatları düzelir).
+- Ürünler ekranı: maliyeti eksik satırı olan ürünün kârı ve marjı "—" gösterilir (önceden kısmi kâr ya da 0,00 görünüyordu).
+
 ## [0.5.6] — 2026-12-01 · Çok adetli Trendyol siparişleri
 - **Kritik düzeltme:** Trendyol satırındaki `amount` ve indirim BİRİM başınadır (HİKWO sipariş 11892951781, Trendyol paneliyle karşılaştırıldı: 3 × 349,00; 3 × 57,33 indirim; net 717,52). Önceki sürüm fiyatı adede bölüyor, indirimi tek sayıyordu → çok adetli siparişlerde ciro ve kâr hatalıydı.
 - Güncellemeler artık tüm siparişleri motorun güncel sürümüyle yeniden hesaba alır (`bin/recalc-all.php`).

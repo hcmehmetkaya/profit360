@@ -142,6 +142,8 @@ final class SyncService
         }
         unset($cur['job']);
         $this->saveCursor($sid, $cur, null);
+        // kendini onaran eşleştirme: sipariş gelmeden kaydedilmiş hareketleri bağla
+        try { $stats['relinked'] = $ingest->relinkUnmatched()['linked']; } catch (\Throwable $e) { Log::error('relink_failed', ['store' => $sid, 'err' => $e->getMessage()]); }
         $status = $stats['warnings'] ? 'partial' : 'success';
         $this->db->q("UPDATE sync_runs SET status=?, stats=?, error=NULL, finished_at=? WHERE id=?", [$status, json_encode($stats, JSON_UNESCAPED_UNICODE), date('Y-m-d H:i:s'), $runId]);
         $this->db->q("UPDATE stores SET last_success_at=?, last_error=NULL, consecutive_failures=0, status=IF(status='auth_failed','active',status), updated_at=? WHERE id=?",

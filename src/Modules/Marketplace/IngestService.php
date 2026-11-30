@@ -37,7 +37,9 @@ final class IngestService
         'status_updates' => 0, 'payouts' => 0, 'listings' => 0];
     private array $changed = [];          // order_id => true (yeniden hesap)
     private array $created = [];          // order_id => true (order.imported.v1)
-    private array $relink = [];           // order_number => true (eşleşmemiş hareketleri bağla)
+    private array $relink = [];
+    /** true: ham veri değişmemiş olsa da sipariş güncel eşleme kurallarıyla yeniden işlenir (bin/reprocess-orders.php) */
+    public bool $force = false;           // order_number => true (eşleşmemiş hareketleri bağla)
     private array $payoutRefs = [];
     private ?int $remaining = null;
     private bool $remainingLoaded = false;
@@ -151,7 +153,7 @@ final class IngestService
             }
         }
 
-        if ($ex && !$rawNew && !$structural) { $this->stats['orders_unchanged']++; return 'unchanged'; }
+        if ($ex && !$rawNew && !$structural && !$this->force) { $this->stats['orders_unchanged']++; return 'unchanged'; }
 
         $now = date('Y-m-d H:i:s');
         $status = $o->status; $rawStatus = $o->rawStatus;
@@ -386,6 +388,34 @@ final class IngestService
             if ($id) return (int)$id;
         }
         return $ids[0];
+    }
+
+    /**
+     * Kendini onaran eşleştirme: bağlanmamış finans hareketlerini (son $days gün) aynı mağazadaki siparişlere bağlar.
+     * Hareket, siparişi sisteme gelmeden önce kaydedilmiş olabilir (Trendyol sipariş API'si ~30 gün, finans 90 gün geriye gider;
+     * siparişler sonradan dosyadan ya da gecikmeli senkronla gelebilir). Her senkron sonunda çalışır; idempotenttir.
+     * @return array{linked:int, orders:int[]}
+     */
+    public function relinkUnmatched(int $days = 400): array
+    {
+        $sid = (int)$this->store['id'];
+        $since = date('Y-m-d H:i:s', strtotime("-$days days"));
+        // 1) sipariş numarası tek pakete karşılık geliyorsa: toplu SQL
+        $linked = $this->db->q("UPDATE fin_transactions f
+            JOIN (SELECT order_number, MIN(id) id FROM orders WHERE store_id=? GROUP BY order_number HAVING COUNT(*)=1) o ON o.order_number=f.order_number
+            SET f.order_id=o.id, f.updated_at=NOW()
+            WHERE f.store_id=? AND f.order_id IS NULL AND f.order_number IS NOT NULL AND f.order_number<>'' AND f.tx_date >= ?", [$sid, $sid, $since])->rowCount();
+        // 2) birden çok paket: barkodla tek tek
+        foreach ($this->db->all("SELECT f.id, f.order_number, f.barcode FROM fin_transactions f
+            WHERE f.store_id=? AND f.order_id IS NULL AND f.tx_date >= ? AND f.order_number IN (SELECT order_number FROM orders WHERE store_id=? GROUP BY order_number HAVING COUNT(*)>1) LIMIT 20000", [$sid, $since, $sid]) as $t) {
+            if ($oid = $this->matchOrder($t['order_number'], null, $t['barcode'])) { $this->db->q("UPDATE fin_transactions SET order_id=?, updated_at=NOW() WHERE id=?", [$oid, $t['id']]); $linked++; }
+        }
+        $orders = [];
+        if ($linked) {
+            $orders = array_map('intval', array_column($this->db->all("SELECT DISTINCT order_id FROM fin_transactions WHERE store_id=? AND order_id IS NOT NULL AND updated_at >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)", [$sid]), 'order_id'));
+            foreach (array_chunk($orders, 500) as $chunk) Queue::push('profit.recalculate_orders', ['order_ids' => $chunk, 'reason' => 'relink']);
+        }
+        return ['linked' => $linked, 'orders' => $orders];
     }
 
     // ------------------------------------------------------------------ kapanış

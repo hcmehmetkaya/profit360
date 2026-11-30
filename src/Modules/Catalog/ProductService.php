@@ -77,7 +77,10 @@ final class ProductService
         $units = (int)($r['units_sold'] ?? 0);
         $hasLines = $r['complete_lines'] !== null || $r['incomplete_lines'] !== null;
         $complete = (int)($r['complete_lines'] ?? 0);
-        $profit = !$hasLines ? 0 : ($complete > 0 ? (int)$r['profit'] : null);   // satış yoksa kâr 0; satış var ama hepsi eksik verili → bilinmiyor
+        $incomplete = (int)($r['incomplete_lines'] ?? 0);
+        $sold = $units > 0 || (int)($r['net_sales'] ?? 0) !== 0;
+        // Kâr yalnız TÜM satırlar hesaplanmışsa gösterilir: eksik maliyetli satır sessizce dışarıda bırakılıp kısmi kâr gösterilmez.
+        $profit = !$sold && !$hasLines ? 0 : ($complete > 0 && $incomplete === 0 ? (int)$r['profit'] : null);
         return [
             'units_sold' => $units,
             'orders' => (int)($r['orders'] ?? 0),
