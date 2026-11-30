@@ -53,7 +53,9 @@ function MissingTab() {
   const { can, writable } = useAuth();
   const [costFor, setCostFor] = useState<MissingCostRow | null>(null);
   const q = useApi<unknown>(qk.costs.missing({}), '/costs/missing', undefined, { retry: false });
-  const rows = asList<MissingCostRow>(q.data, 'products');
+  // API satırı: product_id + affected_net_sales → ekran alanları id + affected_sales
+  const rows = asList<MissingCostRow & { product_id?: number; affected_net_sales?: string | null }>(q.data, 'products')
+    .map((r) => ({ ...r, id: r.product_id ?? r.id, affected_sales: r.affected_sales ?? r.affected_net_sales ?? null }) as MissingCostRow);
   return (
     <Card className="overflow-hidden">
       <CardHeader title={t.costs.missingTitle} subtitle={t.costs.missingBody} />

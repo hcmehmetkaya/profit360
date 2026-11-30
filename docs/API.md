@@ -75,7 +75,7 @@ Paket özellik anahtarları: `profit, costs, orders, products, reports_basic, re
 | POST | /products/{id}/costs | `{components:{...}, valid_from?, reason?}` — `valid_from` yoksa: ürünün hiç maliyeti yoksa **ilk maliyet** (tüm geçmişe uygulanır, `2000-01-01`), varsa **şimdi**. Geçmiş tarihli (`< bugün`) ve önceki sürüm varsa: `costs.retroactive` izni + `reason` zorunlu → `is_correction=1`, etkilenen siparişler yeniden hesaplanır. Üretim bileşenleri (`raw_material, labor, energy, waste, overhead`) özellik `production_costs` ister. |
 | POST | /costs/bulk | `{items:[{product_id|sku|barcode, total|components}], valid_from?, reason?}` |
 | POST | /costs/percent | `{product_ids?:[]|filtreler, change_pct:"7.5", reason}` yüzdesel güncelleme |
-| GET | /costs/missing | maliyeti eksik ürünler + etkilediği sipariş sayısı/ciro |
+| GET | /costs/missing | `{data:[{product_id,sku,barcode,name,brand,category,has_any_cost,affected_orders,affected_units,affected_net_sales,affected_sales_incl_vat,first_order_date,last_order_date}],meta}` |
 | GET | /costs/changes | maliyet değişim raporu (filtrelerle) |
 
 ## Siparişler — modül `Orders` (izin `orders.view`)
