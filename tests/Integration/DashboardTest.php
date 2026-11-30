@@ -179,7 +179,8 @@ final class DashboardTest extends ApiTestCase
         $this->assertSame(['Kritik', 'Uyarı', 'Bilgi'], array_column($a['actions'], 'title'));
         $this->assertSame(3, $a['meta']['open']);
         $steps = array_column($a['onboarding']['steps'], 'done', 'key');
-        $this->assertTrue($steps['company']); $this->assertTrue($steps['store']); $this->assertTrue($steps['import']);
+        // firma adımı Onboarding modülünün kuralı: yasal unvan + vergi no (testte doldurulmadı)
+        $this->assertFalse($steps['company']); $this->assertTrue($steps['store']); $this->assertTrue($steps['import']);
         $this->assertFalse($steps['costs'], 'P3 maliyetsiz');
         $this->assertSame(['company', 'store', 'import', 'costs', 'report'], array_keys($steps));
         $this->assertSame(intdiv(count(array_filter($steps)) * 100, 5), $a['onboarding']['percent']);

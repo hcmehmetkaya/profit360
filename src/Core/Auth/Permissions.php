@@ -17,6 +17,7 @@ final class Permissions
         'expenses.manage' => 'Genel gider ve reklam gideri girişi',
         'pricing.use' => 'Fiyatlandırma motoru',
         'settlements.view' => 'Hakediş ve mutabakat',
+        'settlements.review' => 'Hakediş inceleme kararları',
         'reports.view' => 'Raporlar',
         'reports.export' => 'Dışa aktarma (Excel / CSV / PDF)',
         'alerts.manage' => 'Uyarı kuralları',
@@ -30,7 +31,7 @@ final class Permissions
         'owner' => ['label' => 'Firma sahibi', 'perms' => ['*']],
         'admin' => ['label' => 'Yönetici', 'perms' => ['*', '!data.manage', '!billing.manage']],
         'finance' => ['label' => 'Finans', 'perms' => ['dashboard.view', 'orders.view', 'products.view', 'costs.manage', 'costs.retroactive', 'imports.manage', 'expenses.manage',
-            'pricing.use', 'settlements.view', 'reports.view', 'reports.export', 'alerts.manage']],
+            'pricing.use', 'settlements.view', 'settlements.review', 'reports.view', 'reports.export', 'alerts.manage']],
         'operator' => ['label' => 'Operasyon', 'perms' => ['dashboard.view', 'orders.view', 'products.view', 'costs.manage', 'stores.manage', 'imports.manage', 'pricing.use', 'reports.view']],
         'viewer' => ['label' => 'İzleyici', 'perms' => ['dashboard.view', 'orders.view', 'products.view', 'reports.view', 'settlements.view']],
     ];

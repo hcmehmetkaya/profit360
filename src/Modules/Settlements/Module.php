@@ -39,7 +39,7 @@ final class Module extends BaseModule
 
         // inceleme kararı veri değiştirir: hakediş görüntüleme + maliyet/finans düzenleme yetkisi (izleyici rolü karar veremez)
         $r->post('/api/v1/settlements/transactions/{id}/review', function (Request $q) {
-            if (!Permissions::has($q->membership['role'] ?? null, 'costs.manage')) throw HttpError::forbidden('İnceleme kararı için finans düzenleme yetkisi gerekir.');
+            if (!Permissions::has($q->membership['role'] ?? null, 'settlements.review')) throw HttpError::forbidden('İnceleme kararı için hakediş inceleme yetkisi gerekir.');
             return SettlementService::review($q->intParam('id'), $q->json(), isset($q->user['id']) ? (int)$q->user['id'] : null);
         }, $o);
     }
