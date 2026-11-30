@@ -16,6 +16,8 @@ cp -r public/app "$OUT/public/app"
 (cd "$OUT" && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction -q)
 mkdir -p "$OUT/storage"/{logs,cache,exports,uploads,backups}
 echo "$VER" > "$OUT/VERSION"
+# suPHP uyumlu izinler (grup/diğerleri yazamaz)
+find "$OUT" -type d -exec chmod 755 {} +; find "$OUT" -type f -exec chmod 644 {} +; chmod 755 "$OUT/bin/build-release.sh"
 (cd dist && zip -qr "profit360-$VER.zip" "profit360-$VER")
 rm -rf "$OUT"
 echo "Hazır: dist/profit360-$VER.zip ($(du -h "dist/profit360-$VER.zip" | cut -f1))"

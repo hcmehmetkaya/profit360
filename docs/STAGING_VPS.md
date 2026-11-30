@@ -50,11 +50,21 @@ phpMyAdmin ana sayfasındaki **"Server version"** değerini not edin.
 
 ## 5) Paketi yükle ve staging alt alan adını bağla
 1. cPanel → **Domains → Create A New Domain** → `staging.profit360.app`.
-2. **File Manager** → **ev dizini** (`/home/profit360`, `public_html`'in DIŞI) → **Upload** → `profit360-0.5.2-staging.zip` → sağ tık **Extract** → çıkan klasörü **Rename** ile `staging` yapın.
-   ⚠️ Paketi `public_html` ya da onun içindeki bir klasöre AÇMAYIN: yapılandırma ve kaynak kod web'e açılır.
-3. cPanel → **Domains** → `staging.profit360.app` → **Yönet (Manage)** → **Belge kökü (Document Root)**: `staging/public` → **Güncelle**.
-   (Web'e yalnız `public/` açılır; kod, yapılandırma ve yüklenen dosyalar dışarıda kalır.)
-4. cPanel'in otomatik açtığı boş `public_html/staging.profit360.app` klasörünü silin.
+2. **File Manager** → **ev dizini** (`/home/profit360`, `public_html`'in DIŞI) → **Upload** → zip → sağ tık **Extract** (bir kez) → çıkan klasörü **Rename** ile `staging` yapın. Zip'i silin.
+   ⚠️ Paketi `public_html` içine AÇMAYIN: yapılandırma, kayıtlar ve dışa aktarılan raporlar web'e açılır.
+3. cPanel → **Domains** → `staging.profit360.app` → **Yönet** → **Site klasörü**: `staging/public` → **Kaydet**.
+   Bu sunucuda cPanel belge kökünü `public_html` altına yazar (`/home/profit360/public_html/staging/public`) ve o klasörü boş olarak açar.
+4. Sunucu konsolunda **root** olarak — boş klasörü uygulamanın `public` klasörüne giden kısayolla değiştirin ve izinleri düzeltin
+   (sunucu suPHP kullanır: grubun yazabildiği PHP dosyalarını çalıştırmaz → "500 Internal Server Error"):
+```bash
+rmdir /home/profit360/public_html/staging/public
+ln -s /home/profit360/staging/public /home/profit360/public_html/staging/public
+chown -h profit360:profit360 /home/profit360/public_html/staging/public
+find /home/profit360/staging -type d -exec chmod 755 {} +
+find /home/profit360/staging -type f -exec chmod 644 {} +
+chown -R profit360:profit360 /home/profit360/staging
+```
+   Not: bu sunucuda `rm` onay sorar; soruya `y` deyin ya da `rm -f` kullanın. Komutları elle yazın — web konsoluna yapıştırırken başa görünmez karakter eklenebilir.
 
 ## 6) SSL
 cPanel → **SSL/TLS Status** → **Run AutoSSL** → `profit360.app`, `www`, `staging`, `mail` yeşil kilit. (DNS yayılmadan AutoSSL başarısız olur; 1. adımı bekleyin.)
@@ -72,13 +82,20 @@ cd ~/staging && /opt/cpanel/ea-php83/root/usr/bin/php bin/install.php
 | MySQL sunucusu / portu | Enter / Enter |
 | MySQL kullanıcısı | `profit360_stg` |
 | MySQL şifresi | 3. adımdaki şifre (görünmez) |
+
+Sihirbaz root olarak değil `profit360` kullanıcısıyla çalıştırılır: önce `su -s /bin/bash - profit360`. PHP 8.3'te **sodium** yoksa (sihirbaz söyler) root olarak: `yum install -y ea-php83-php-sodium`.
 | Gönderen adres | Enter → `bildirim@profit360.app` |
 | SMTP | `e` → Enter (`mail.profit360.app`), Enter (`465`), Enter (kullanıcı), `bildirim@` hesabının şifresi |
 | Destek e-postası | Enter → `destek@profit360.app` |
 | Super Admin | kendi e-postanız, adınız, güçlü bir şifre |
 
-## 8) Cron
-cPanel → **Cron Jobs** → sihirbazın ekrana yazdığı üç satırı ekleyin.
+## 8) Cron ve gizli dosyaların izinleri
+cPanel → **Cron Jobs** → sihirbazın ekrana yazdığı üç satırı ekleyin (ya da `profit360` kullanıcısıyla `crontab -e`).
+Root olarak gizli kısımları yalnız hesaba açın:
+```bash
+chmod 600 /home/profit360/staging/config/config.php
+chmod -R go-rwx /home/profit360/staging/storage /home/profit360/staging/config
+```
 
 ## 9) (Önerilir) Staging'i dışarıya kapat
 cPanel → **Directory Privacy** → `staging.profit360.app` → şifre koruması. Staging yalnız ekibinize açık olur (PayTR testinde geçici kaldırırız).
