@@ -18,6 +18,8 @@ final class Log
         if (is_array($v)) { $o = []; foreach ($v as $k => $x) $o[$k] = self::redact($x, (string)$k); return $o; }
         if (is_string($v)) {
             $v = preg_replace('/(Basic|Bearer)\s+[A-Za-z0-9+\/=._-]+/i', '$1 [gizli]', $v);
+            // serbest metindeki "api_secret=...", "password: ...", "?apiKey=..." biçimleri
+            $v = preg_replace('/\b([a-z_-]*(?:pass(?:word)?|secret|token|api[_-]?key|apikey|salt|signature)[a-z_-]*)(["\']?\s*[=:]\s*["\']?)[^\s&"\',;}]+/i', '$1$2[gizli]', (string)$v);
             $v = preg_replace('/\b\d{13,19}\b/', '[kart?]', (string)$v);
         }
         return $v;
