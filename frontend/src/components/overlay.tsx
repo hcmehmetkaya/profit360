@@ -24,11 +24,16 @@ function useDialog(open: boolean, onClose: () => void) {
       }
     };
     document.addEventListener('keydown', onKey);
-    const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ov; prev?.focus?.(); };
+    lockScroll();
+    return () => { document.removeEventListener('keydown', onKey); unlockScroll(); prev?.focus?.(); };
   }, [open, onClose]);
   return ref;
 }
+
+/** Sayfa kaydırma kilidi: açık pencere sayacıyla. İç içe / ters sırada kapanan pencerelerde kilit takılı kalmaz. */
+let scrollLocks = 0;
+function lockScroll() { if (scrollLocks++ === 0) document.body.style.overflow = 'hidden'; }
+function unlockScroll() { scrollLocks = Math.max(0, scrollLocks - 1); if (scrollLocks === 0) document.body.style.overflow = ''; }
 
 export function Modal({ open, onClose, title, children, footer, size = 'md', description }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl'; description?: ReactNode }) {
   const ref = useDialog(open, onClose);

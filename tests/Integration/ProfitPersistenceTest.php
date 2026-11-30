@@ -92,4 +92,30 @@ final class ProfitPersistenceTest extends ApiTestCase
             $this->assertSame(25000 - 10000 - 5000 - 3500 - 1500, (int)$p['contribution_profit']);
         });
     }
+
+    /** "Önceki maliyet hatalıydı — tüm geçmişe uygula": düzeltme, kendinden önce girilmiş sonraki sürümleri de geçersiz kılar; sonradan girilen sürümler geçerli kalır. */
+    public function testAllHistoryCorrectionSupersedesEarlierEnteredVersions(): void
+    {
+        $s = $this->browser();
+        $j = $this->register($s, 'profit3@test.test', 'Profit3');
+        $this->inTenant($j['company_id'], function (Db $db) {
+            [$sid, $pid, $o1] = $this->seed($db);                              // sipariş 1: 2026-10-15, ilk maliyet 100,00 (2000-01-01)
+            $now = date('Y-m-d H:i:s');
+            $o2 = $db->insert('orders', ['store_id' => $sid, 'marketplace' => 'trendyol', 'external_key' => 'PKG-2', 'order_number' => 'TY-2', 'order_date' => '2026-10-25 12:00:00', 'status' => 'DELIVERED', 'created_at' => $now, 'updated_at' => $now]);
+            $db->insert('order_lines', ['order_id' => $o2, 'external_line_id' => 'L-2', 'product_id' => $pid, 'sku' => 'SKU-1', 'barcode' => '869000000001', 'qty' => 1, 'unit_price' => 30000, 'vat_bp' => 2000, 'created_at' => $now, 'updated_at' => $now]);
+            $db->insert('cost_versions', ['product_id' => $pid, 'valid_from' => '2026-10-20 00:00:00', 'purchase' => 16500, 'total' => 16500, 'source' => 'manual', 'created_at' => $now]);   // hatalı ara kayıt
+            $svc = new ProfitService($db);
+            $svc->recalculateOrders([$o1, $o2]);
+            $uc = fn($o) => (int)$db->val("SELECT unit_cost FROM order_line_profit WHERE order_id=?", [$o]);
+            $this->assertSame([10000, 16500], [$uc($o1), $uc($o2)]);
+            // tüm geçmişe düzeltme: 75,00
+            $db->insert('cost_versions', ['product_id' => $pid, 'valid_from' => '2000-01-01 00:00:00', 'purchase' => 7500, 'total' => 7500, 'source' => 'manual', 'is_correction' => 1, 'reason' => 'yanlış girilmişti', 'created_at' => $now]);
+            $svc->recalculateProduct($pid, '2000-01-01 00:00:00', 'correction');
+            $this->assertSame([7500, 7500], [$uc($o1), $uc($o2)], 'düzeltme önceki TÜM kayıtları geçersiz kılar');
+            // düzeltmeden SONRA girilen gerçek maliyet artışı (2026-10-22'den itibaren) geçerli kalır
+            $db->insert('cost_versions', ['product_id' => $pid, 'valid_from' => '2026-10-22 00:00:00', 'purchase' => 8000, 'total' => 8000, 'source' => 'manual', 'created_at' => $now]);
+            $svc->recalculateProduct($pid, '2026-10-22 00:00:00');
+            $this->assertSame([7500, 8000], [$uc($o1), $uc($o2)]);
+        });
+    }
 }

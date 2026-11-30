@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## [0.5.4] — 2026-12-01 · Staging (HİKWO pilotu) düzeltmeleri
+- Düzeltildi: "Eksik maliyetler" listesinden maliyet girilemiyordu (ürün kimliği alan adı uyumsuzluğu).
+- Düzeltildi: iç içe pencerelerden sonra sayfa kaydırması kilitli kalıyordu.
+- Eklendi: maliyet penceresinde "Önceki maliyet hatalıydı — tüm geçmiş siparişlere uygula" (gerekçeli, kayıtlı düzeltme).
+- Düzeltildi: "tüm geçmiş" düzeltmesi, kendisinden önce girilmiş dönem ortası maliyet kayıtlarını da kapsıyor; maliyet seçimi tek kurala bağlandı.
+- Eklendi: `bin/install.php` (sunucu kurulum sihirbazı), `bin/update.sh` (veri ve yapılandırmayı koruyan güncelleme), `bin/build-release.sh`.
+- Sunucu: worker dosya kilidi, eski MySQL için SKIP LOCKED yedek yolu, suPHP uyumlu paket izinleri.
+
 ## [0.5.0] — 2026-11-30 · Ticari MVP adayı (V0.1–V0.5 birleşik)
 Fazlar paralel geliştirildi; tek sürüm olarak birleştirildi. Ayrıntılı rapor: `docs/releases/v0.5.0.md`.
 

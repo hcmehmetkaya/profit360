@@ -89,7 +89,7 @@ final class CostService
                     $isCorrection = true;
                 }
             }
-            $prev = $db->one("SELECT * FROM cost_versions WHERE product_id=? AND valid_from <= ? ORDER BY valid_from DESC, id DESC LIMIT 1", [$productId, $vf]);
+            $prev = $db->one(\Profit360\Modules\ProfitEngine\ProfitService::EFFECTIVE_COST_SQL, [$productId, $vf]);
             $id = $db->insert('cost_versions', $c + [
                 'product_id' => $productId, 'valid_from' => $vf, 'total' => $total, 'currency' => 'TRY', 'source' => $source, 'import_id' => $importId,
                 'is_correction' => $isCorrection ? 1 : 0, 'reason' => $reason, 'created_by' => $userId, 'created_at' => $now,
@@ -118,7 +118,7 @@ final class CostService
     public static function refreshCurrentCost(int $productId): ?int
     {
         $db = self::db();
-        $v = $db->val("SELECT total FROM cost_versions WHERE product_id=? AND valid_from <= ? ORDER BY valid_from DESC, id DESC LIMIT 1", [$productId, date('Y-m-d H:i:s')]);
+        $v = $db->val("SELECT t.total FROM (" . \Profit360\Modules\ProfitEngine\ProfitService::EFFECTIVE_COST_SQL . ") t", [$productId, date('Y-m-d H:i:s')]);
         $cur = $v === null ? null : (int)$v;
         $db->q("UPDATE products SET current_cost=?, updated_at=NOW() WHERE id=? AND NOT (current_cost <=> ?)", [$cur, $productId, $cur]);
         return $cur;
@@ -135,7 +135,7 @@ final class CostService
     /** Bugün geçerli sürüm (bileşenleriyle) */
     public static function currentVersion(int $productId): ?array
     {
-        return self::db()->one("SELECT * FROM cost_versions WHERE product_id=? AND valid_from <= ? ORDER BY valid_from DESC, id DESC LIMIT 1", [$productId, date('Y-m-d H:i:s')]);
+        return self::db()->one(\Profit360\Modules\ProfitEngine\ProfitService::EFFECTIVE_COST_SQL, [$productId, date('Y-m-d H:i:s')]);
     }
 
     /**

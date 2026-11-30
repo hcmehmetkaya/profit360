@@ -56,7 +56,10 @@ Her kalem için `q` adet, `c` iptal, `r` iade, `k = q − c − r` elde kalan:
 - Maliyet sürümleri değişmezdir (`cost_versions`). Sipariş, **sipariş tarihinde geçerli** sürümü kullanır (`valid_from ≤ order_date`, en yeni).
 - Yeni maliyet varsayılan olarak "şimdi"den geçerlidir → geçmiş siparişler etkilenmez.
 - Ürünün ilk maliyeti tüm geçmişe uygulanır (aktarılmış geçmiş siparişlerin kârı hesaplanabilsin).
-- Geçmişe dönük düzeltme: `costs.retroactive` izni + gerekçe; `is_correction=1`, `change_log`, etkilenen siparişler yeniden hesaplanır, eski hesap sürümleri saklanır.
+- Geçmişe dönük düzeltme: `costs.retroactive` izni + gerekçe; `is_correction=1`, `change_log`, etkilenen siparişler yeniden hesaplanır, eski hesap sürümleri saklanır. İki tür:
+  - **Tarihli düzeltme** (başlangıç X): X'ten bir sonraki maliyet kaydına kadar olan dönemi düzeltir (ör. "geçen ayın faturası farklıydı"); sonraki kayıtlar korunur.
+  - **Tüm geçmiş düzeltmesi** (panelde "Önceki maliyet hatalıydı — tüm geçmiş siparişlere uygula"; başlangıç `2000-01-01`): kendisinden önce girilmiş **bütün** kayıtları geçersiz kılar; kendisinden sonra girilen kayıtlar geçerli kalır.
+- Bu seçim kuralı tek yerde tanımlıdır: `ProfitService::EFFECTIVE_COST_SQL` (sipariş hesabı, güncel maliyet ve maliyet geçmişi aynı kuralı kullanır).
 
 ## 8. İzlenebilirlik ve mükerrerlik
 - Her hesap: `engine_version`, `input_hash` (girdi aynıysa yeni sürüm yazılmaz), `calc_version`, `reason`, `trace[]` (bileşen, tutar, `basis`: actual/estimated/rule/allocated, kaynak hareket kimlikleri, açıklama).

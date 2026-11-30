@@ -34,10 +34,23 @@ final class ProfitService
         return $this->rulesCache[$storeId] = $r;
     }
 
-    /** Sipariş tarihinde geçerli maliyet sürümü (sonraki maliyet güncellemeleri geçmişi DEĞİŞTİRMEZ). */
+    /**
+     * Bir tarihte geçerli maliyet sürümünü seçen TEK kural (sipariş hesabı, güncel maliyet ve geçmiş ekranı aynı kuralı kullanır):
+     *  - Aday: valid_from ≤ tarih olan sürümler; en geç başlayan kazanır (sonraki maliyet güncellemeleri geçmişi DEĞİŞTİRMEZ).
+     *  - Tarihli düzeltme (is_correction=1, valid_from = X) yalnız X'ten sonraki ilk sürüme kadar olan dönemi düzeltir.
+     *  - "Tüm geçmiş" düzeltmesi (is_correction=1, valid_from = ALL_HISTORY) — "önceki maliyet hatalıydı": kendisinden ÖNCE
+     *    girilmiş TÜM sürümleri geçersiz kılar; düzeltmeden SONRA girilen sürümler geçerli kalır.
+     * Parametreler: [productId, tarih]. Kolonlar: v.*
+     */
+    public const ALL_HISTORY = '2000-01-01 00:00:00';
+    public const EFFECTIVE_COST_SQL = "SELECT v.* FROM cost_versions v WHERE v.product_id=? AND v.valid_from <= ?
+        AND NOT EXISTS (SELECT 1 FROM cost_versions c WHERE c.product_id=v.product_id AND c.is_correction=1 AND c.id > v.id AND c.valid_from = '2000-01-01 00:00:00')
+        ORDER BY v.valid_from DESC, v.id DESC LIMIT 1";
+
+    /** Sipariş tarihinde geçerli maliyet sürümü. */
     public function costAt(int $productId, string $date): ?array
     {
-        return $this->db()->one("SELECT id, total FROM cost_versions WHERE product_id=? AND valid_from <= ? ORDER BY valid_from DESC, id DESC LIMIT 1", [$productId, $date]);
+        return $this->db()->one(self::EFFECTIVE_COST_SQL, [$productId, $date]);
     }
 
     /** Hesap girdisini oluşturur (izlenebilirlik: aynı girdi her zaman aynı sonucu verir). */

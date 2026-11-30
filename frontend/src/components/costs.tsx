@@ -15,6 +15,9 @@ export const TRADE_COMPONENTS: CostComponentKey[] = ['purchase', 'packaging', 'f
 export const PRODUCTION_COMPONENTS: CostComponentKey[] = ['raw_material', 'labor', 'energy', 'waste', 'overhead'];
 
 /** "1.234,56" ya da "1234.56" → sayı (gösterim için; sunucu ayrıca Money::parse uygular). */
+/** "Tüm geçmiş" düzeltmesi: ilk maliyetle aynı başlangıç tarihi (backend: is_correction + yeniden hesap) */
+const ALL_HISTORY = '2000-01-01';
+
 export function parseTr(v: string): number | null {
   const s = v.trim();
   if (!s) return null;
@@ -87,7 +90,15 @@ export function CostModal({ product, onClose }: { product: { id: number; name: s
             : <div className="flex items-start gap-2 rounded-lg border border-dashed border-line bg-subtle px-3 py-2.5 text-xs text-muted"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t.costs.productionLocked} <a href="/app/billing" className="link">{t.errors.upgrade}</a></div>}
         </div>
         <div className="flex items-center justify-between rounded-xl bg-subtle px-4 py-3"><span className="text-sm font-medium text-muted">{t.costs.total}</span><span className="text-lg font-semibold tabular">{fmt.money(total)}</span></div>
-        <Input label={t.costs.validFrom} type="date" max={today} value={validFrom} onChange={(e) => setValidFrom(e.target.value)} help={t.costs.validFromHelp} error={m.error?.fields.valid_from} />
+        {hasPrev && can('costs.retroactive') && (
+          <label className="mb-3 flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-subtle/60 p-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={validFrom === ALL_HISTORY}
+              onChange={(e) => setValidFrom(e.target.checked ? ALL_HISTORY : '')} />
+            <span><span className="font-medium text-ink">Önceki maliyet hatalıydı — tüm geçmiş siparişlere uygula</span>
+              <span className="block text-xs text-muted">Yanlış girilmiş maliyeti düzeltir. Bu ürünün bütün siparişleri yeni maliyetle yeniden hesaplanır; eski hesaplar geçmişte saklanır.</span></span>
+          </label>
+        )}
+        {validFrom !== ALL_HISTORY && <Input label={t.costs.validFrom} type="date" max={today} value={validFrom} onChange={(e) => setValidFrom(e.target.value)} help={t.costs.validFromHelp} error={m.error?.fields.valid_from} />}
         {retro && (
           <div className="rounded-xl border border-warn/30 bg-warn-soft p-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-warn"><History className="h-4 w-4" />{t.costs.retroTitle}</div>
