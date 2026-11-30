@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 use Profit360\Core\App;
 use Profit360\Core\Http\Request;
 
+if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))) return false;   // geliştirme sunucusu: statik dosyalar
 $path = '/' . trim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
 if ($path === '/app' || str_starts_with($path, '/app/')) {
     $index = __DIR__ . '/app/index.html';

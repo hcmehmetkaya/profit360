@@ -29,10 +29,11 @@ final class Module extends BaseModule
         $r->get('/ucretsiz-dene', fn() => Response::redirect(Pages::REGISTER_URL), $none);
         $r->get('/sitemap.xml', fn() => SiteController::sitemap(), $none);
         $r->get('/robots.txt', fn() => SiteController::robots(), $none);
+    }
 
-        // Özel 404: /api/* ve /app/* dışındaki eşleşmeyen GET istekleri. Ham düzenli ifade (Router desen içine aynen koyar).
-        // DİKKAT: Modüller alfabetik yüklenir; Marketing'den sonra gelen modüllerin /api dışı GET rotaları bu desenin
-        // gölgesinde kalır. Kalıcı çözüm için çekirdekte 404 kancası önerildi (bkz. rapor).
-        $r->get('/(?!api(?:/|$)|app(?:/|$)).+', fn(Request $q) => SiteController::notFound($q), $none);
+    public function boot(): void
+    {
+        // /api dışındaki bulunamayan adresler markalı 404 sayfası alır (çekirdek kancası; catch-all rota yok)
+        \Profit360\Core\App::$notFoundRenderer = fn(Request $q) => SiteController::notFound($q);
     }
 }

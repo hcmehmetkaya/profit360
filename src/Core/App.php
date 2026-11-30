@@ -26,6 +26,8 @@ final class App
     public static $featureCheck = null;
     /** Billing modülü kaydeder: fn(array $company): bool — abonelik yazmaya izin veriyor mu */
     public static $writeCheck = null;
+    /** Pazarlama modülü kaydeder: fn(Request $req): Response — /api dışı 404 sayfası */
+    public static $notFoundRenderer = null;
 
     public static function get(): self { return self::$instance ??= new self(); }
 
@@ -79,7 +81,7 @@ final class App
             return Response::json($res ?? ['ok' => true]);
         } catch (HttpError $e) {
             $body = ['error' => ['code' => $e->errorCode, 'message' => $e->getMessage()] + ($e->fields ? ['fields' => $e->fields] : []) + $e->extra];
-            if (!str_starts_with($req->path, '/api/') && $e->status === 404) return Response::html($this->notFoundPage(), 404);
+            if (!str_starts_with($req->path, '/api/') && $e->status === 404) return self::$notFoundRenderer ? (self::$notFoundRenderer)($req) : Response::html($this->notFoundPage(), 404);
             return Response::json($body, $e->status);
         } catch (\Throwable $e) {
             Log::error('unhandled', ['rid' => $rid, 'path' => $req->path, 'err' => $e->getMessage(), 'at' => $e->getFile() . ':' . $e->getLine()]);
