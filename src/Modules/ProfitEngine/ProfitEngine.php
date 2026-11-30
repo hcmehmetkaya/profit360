@@ -21,7 +21,7 @@ use Profit360\Core\Money;
  */
 final class ProfitEngine
 {
-    public const VERSION = 'PE-1.0.0';
+    public const VERSION = 'PE-1.1.0';
 
     public const ESTIMATED = 'ESTIMATED';     // tahmini
     public const FINALIZED = 'FINALIZED';     // kesinleşmiş (tüm giderler gerçek hareketlerden)
@@ -42,6 +42,7 @@ final class ProfitEngine
         'return_handling_cost' => 0,             // iade başı işlem maliyeti (KDV hariç, kuruş)
         'default_resellable' => true,            // iade edilen ürün varsayılan olarak yeniden satılabilir mi
         'reconcile_tolerance' => 100,            // beklenen / gerçekleşen ödeme farkı toleransı (kuruş)
+        'settled_revenue_max_diff_pct' => 30,    // satış hakedişi kalem gelirinden bu oranda fazla saparsa otomatik uygulanmaz → inceleme
         'today' => null,                         // Y-m-d; test edilebilirlik için dışarıdan verilir
     ];
 
@@ -123,7 +124,7 @@ final class ProfitEngine
         $weights = array_combine($lineIds, array_map(fn($x) => max(0, $x['sales_incl_vat']) ?: $x['gross_sales'], $L)) ?: [];
 
         // ------------------------------------------------ 2. Gerçek finans hareketlerini grupla
-        $byType = []; $revenueTx = 0; $withholding = 0; $paid = 0; $allPaid = true; $settleNet = 0; $hasSettlement = false;
+        $byType = []; $revenueTx = 0; $revIds = []; $hasSale = false; $withholding = 0; $paid = 0; $allPaid = true; $settleNet = 0; $hasSettlement = false;
         foreach ($txs as $tx) {
             $type = (string)$tx['type'];
             if (!TxType::valid($type)) throw new InvalidArgumentException("Bilinmeyen hareket türü: $type");
@@ -133,9 +134,31 @@ final class ProfitEngine
             if (empty($tx['paid']) && empty($tx['payment_date'])) $allPaid = false;
             elseif (!empty($tx['payment_date']) && $tx['payment_date'] > $today && empty($tx['paid'])) $allPaid = false;
             if ($type === TxType::WITHHOLDING) { $withholding += -$amt; $trace[] = $this->t('withholding', -$amt, 'actual', [$tx['id']], 'Stopaj: gider değil, mahsup edilebilir vergi alacağı'); continue; }
-            if (in_array($type, TxType::REVENUE_SIDE, true)) { $revenueTx += $amt; continue; }
+            if (in_array($type, TxType::REVENUE_SIDE, true)) { $revenueTx += $amt; $revIds[] = $tx['id']; if ($type === TxType::SALE) $hasSale = true; continue; }
             $byType[$type][] = $tx;
         }
+
+        // ------------------------------------------------ 2b. Gerçekleşen satıcı geliri (PE-1.1.0)
+        // Satış hakedişi geldiyse satıcı geliri = gelir tarafı hakediş hareketlerinin toplamı (satış − indirim − KUPON + iptaller).
+        // Trendyol satıcı kuponunu kalemde değil hakedişte gösterir; kalem verisi yalnız tahmindir. Fark kalemlere orantılı dağıtılır.
+        $revenueSettled = false;
+        $lineRevenue = array_sum(array_column($L, 'sales_incl_vat'));
+        if ($hasSale && $revenueTx !== $lineRevenue && abs($revenueTx - $lineRevenue) > 0) {
+            $delta = $revenueTx - $lineRevenue;
+            $tooBig = $revenueTx < 0 || ($lineRevenue > 0 && abs($delta) * 100 > $lineRevenue * (int)$rules['settled_revenue_max_diff_pct']);
+            if (!$tooBig) {
+                $w = array_map(fn($x) => max(0, $x['sales_incl_vat']), $L);
+                foreach (Money::allocate($delta, $w) as $id => $d) {
+                    $L[$id]['sales_incl_vat'] += $d;
+                    $net = Money::exVat($L[$id]['sales_incl_vat'], $L[$id]['vat_bp']);
+                    $L[$id]['output_vat'] = $L[$id]['sales_incl_vat'] - $net; $L[$id]['net_sales'] = $net;
+                    if ($d < 0) $L[$id]['seller_discount'] += -$d;
+                }
+                $trace[] = $this->t('settled_revenue', $delta, 'actual', $revIds, 'Satıcı geliri satış hakedişine göre düzeltildi (hakedişteki kupon / indirim farkı)');
+                $revenueSettled = true;
+            }
+        }
+        $weights = array_combine($lineIds, array_map(fn($x) => max(0, $x['sales_incl_vat']) ?: $x['gross_sales'], $L)) ?: [];
 
         // ------------------------------------------------ 3. Komisyon
         $commTx = array_merge($byType[TxType::COMMISSION] ?? []);
@@ -217,6 +240,12 @@ final class ProfitEngine
         // diğer doğrudan kesintiler/alacaklar (yalnız gerçek)
         foreach ([TxType::PENALTY, TxType::OTHER_DEDUCTION, TxType::OTHER_CREDIT, TxType::AD_SPEND] as $type) {
             foreach ($byType[$type] ?? [] as $tx) {
+                // Güvenlik ağı: sınıflandırılamamış ve incelenmemiş ALACAK kârı artırmaz (nakit/hakedişte görünür, kâra inceleme sonrası girer).
+                if ($type === TxType::OTHER_CREDIT && !empty($tx['needs_review']) && (int)$tx['amount'] > 0) {
+                    $flags[] = 'unclassified_credit_excluded';
+                    $trace[] = $this->t('other_direct', 0, 'rule', [$tx['id']], 'Sınıflandırılamayan alacak kâra katılmadı (inceleme gerekli): ' . Money::toDecimal((int)$tx['amount']));
+                    continue;
+                }
                 $ex = $this->ex(-(int)$tx['amount'], $tx, $rules);
                 $comp = $type === TxType::AD_SPEND ? 'ad_cost' : 'other_direct';
                 $target = $this->matchLine($L, $tx);
@@ -253,7 +282,7 @@ final class ProfitEngine
         if ($hasSettlement) {
             $expected = $settleNet;                       // tüm hakediş hareketlerinin net toplamı (KDV dahil, stopaj dahil)
             $expBasis = 'actual';
-            if ($revenueTx !== 0) {
+            if ($revenueTx !== 0 && !$revenueSettled) {
                 // satış hakedişleri (+ pazaryeri indirim katkısı) satıcı geliriyle eşleşmeli; eşleşmezse inceleme işareti
                 $diff = $revenueTx - $tot['sales_incl_vat'];
                 if (abs($diff) > (int)$rules['reconcile_tolerance']) $flags[] = 'revenue_mismatch';

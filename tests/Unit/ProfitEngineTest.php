@@ -175,18 +175,43 @@ final class ProfitEngineTest extends TestCase
         $this->assertSame(13000 - 14200, $r['totals']['payout_difference']);
     }
 
-    public function testRevenueMismatchFlag(): void
+    /** HİKWO gerçek siparişi 11867858679 (Trendyol): satıcı kuponu kalemde yok, hakedişte "Kupon −10,00" olarak geliyor. */
+    public function testSettledRevenueIncludesSellerCouponFromSettlement(): void
+    {
+        $r = $this->e->calculate($this->order([$this->line(['unit_price' => 27400, 'seller_discount' => 1370])], [
+            'costs' => ['L1' => ['unit_cost' => 7500]],
+            'transactions' => [
+                ['id' => 's', 'type' => TxType::SALE, 'amount' => 27400, 'barcode' => 'B1'],
+                ['id' => 'c', 'type' => TxType::COMMISSION, 'amount' => -5006, 'barcode' => 'B1'],
+                ['id' => 'd', 'type' => TxType::DISCOUNT, 'amount' => -1370],
+                ['id' => 'k', 'type' => TxType::COUPON, 'amount' => -1000],
+            ],
+            'rules' => ['shipping_estimate' => 7500, 'service_fee_estimate' => 1400],
+        ]));
+        $t = $r['totals'];
+        $this->assertSame(25030, $t['sales_incl_vat']);           // 27400 − 1370 − 1000
+        $this->assertSame(20858, $t['net_sales']);                // 25030 / 1,2 = 20858,33
+        $this->assertSame(2370, $t['seller_discount']);           // 13,70 indirim + 10,00 kupon
+        $this->assertNotContains('revenue_mismatch', $r['flags']);
+        $this->assertContains('settled_revenue', array_column($r['trace'], 'component'));
+        $this->assertSame(4172, $t['commission']);                // gerçek komisyon 50,06 KDV dahil → 41,72
+        // 20858 − 7500 − 4172 − 6250 (kargo) − 1167 (hizmet) = 1769
+        $this->assertSame(1769, $t['contribution_profit']);
+    }
+
+    public function testLargeSettlementRevenueGapIsFlaggedNotApplied(): void
     {
         $r = $this->e->calculate($this->order([$this->line()], [
             'costs' => ['L1' => ['unit_cost' => 10000]],
             'transactions' => [
-                ['id' => 's', 'type' => TxType::SALE, 'amount' => 24000],
+                ['id' => 's', 'type' => TxType::SALE, 'amount' => 10000],
                 ['id' => 'c', 'type' => TxType::COMMISSION, 'amount' => -5000],
                 ['id' => 'k', 'type' => TxType::SHIPPING, 'amount' => -4800],
                 ['id' => 'h', 'type' => TxType::SERVICE_FEE, 'amount' => -1000],
             ],
         ]));
         $this->assertContains('revenue_mismatch', $r['flags']);
+        $this->assertSame(25000, $r['totals']['sales_incl_vat'], '%60 fark otomatik uygulanmaz');
     }
 
     public function testMarketplaceFundedDiscountDoesNotReduceSellerRevenue(): void
@@ -245,6 +270,21 @@ final class ProfitEngineTest extends TestCase
         $this->assertSame(1, $a['incomplete_orders']);
         $this->assertSame(1521, $a['contribution_profit']);
         $this->assertSame(Money25000Commission::bp(1521, 20833), $a['contribution_margin_bp']);
+    }
+
+    /** Gerçek veri hatası (2026-12-01): tanınmayan "Satış" hakedişi OTHER_CREDIT olarak geldi ve kârı şişirdi. Artık kâra girmez. */
+    public function testUnreviewedUnclassifiedCreditNeverIncreasesProfit(): void
+    {
+        $base = $this->order([$this->line()], ['costs' => ['L1' => ['unit_cost' => 10000]], 'rules' => ['commission_bp' => 2000, 'shipping_estimate' => 4800, 'service_fee_estimate' => 1000]]);
+        $a = $this->e->calculate($base);
+        $base['transactions'][] = ['id' => 'x', 'type' => TxType::OTHER_CREDIT, 'amount' => 27400, 'needs_review' => true, 'description' => 'Satış'];
+        $b = $this->e->calculate($base);
+        $this->assertSame($a['totals']['contribution_profit'], $b['totals']['contribution_profit']);
+        $this->assertContains('unclassified_credit_excluded', $b['flags']);
+        // incelenip onaylanan alacak kâra girer
+        $base['transactions'][0]['needs_review'] = false; $base['transactions'][0]['amount'] = 1200;
+        $c = $this->e->calculate($base);
+        $this->assertSame($a['totals']['contribution_profit'] + 1000, $c['totals']['contribution_profit']);
     }
 }
 

@@ -142,7 +142,10 @@ function CompanyModal({ c, onClose }: { c: AdminCompany; onClose: () => void }) 
   const toast = useToast();
   const q = useApi<Record<string, unknown>>(qk.admin(`company-${c.id}`), `/admin/companies/${c.id}`, undefined, { retry: false });
   const [plan, setPlan] = useState(c.plan_code ?? 'start');
+  const [status, setStatus] = useState<string>((c as { subscription_status?: string }).subscription_status ?? 'trialing');
+  const [trialEnd, setTrialEnd] = useState('');
   const [end, setEnd] = useState('');
+  const [reason, setReason] = useState('');
   const [limits, setLimits] = useState('');
   const [jsonErr, setJsonErr] = useState<string | null>(null);
   const m = useApiMutation((b: unknown) => api.put(`/admin/companies/${c.id}/subscription`, b), { invalidate: [['admin']], onSuccess: () => { toast.success(t.common.changesSaved); onClose(); } });
@@ -152,11 +155,12 @@ function CompanyModal({ c, onClose }: { c: AdminCompany; onClose: () => void }) 
     let cl: unknown = undefined;
     if (limits.trim()) { try { cl = JSON.parse(limits); } catch { setJsonErr(A.invalidJson); return; } }
     setJsonErr(null);
-    m.mutate({ plan_code: plan, current_period_end: end || undefined, custom_limits: cl });
+    m.mutate({ plan_code: plan, status, trial_ends_at: status === 'trialing' && trialEnd ? trialEnd + ' 23:59:59' : undefined,
+      current_period_end: status !== 'trialing' && end ? end + ' 23:59:59' : undefined, custom_limits: cl, reason: reason.trim() });
   };
   return (
     <Modal open onClose={onClose} size="lg" title={c.name} description={c.slug}
-      footer={<><Button variant="secondary" onClick={onClose}>{t.common.close}</Button><Button loading={m.isPending} onClick={save}>{A.saveSub}</Button></>}>
+      footer={<><Button variant="secondary" onClick={onClose}>{t.common.close}</Button><Button loading={m.isPending} disabled={reason.trim().length < 3} onClick={save}>{A.saveSub}</Button></>}>
       {q.isLoading ? <SkeletonRows rows={3} /> : q.isError ? <ErrorState error={q.error} compact /> : d && (
         <KeyValue className="mb-5" items={Object.entries(d).filter(([, v]) => v === null || ['string', 'number', 'boolean'].includes(typeof v)).slice(0, 12).map(([k, v]) => ({ k, v: String(v ?? '—') }))} />
       )}
@@ -164,9 +168,17 @@ function CompanyModal({ c, onClose }: { c: AdminCompany; onClose: () => void }) 
       <h3 className="mb-3 text-sm font-semibold">{A.subscription}</h3>
       <FormError error={m.error} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select label={A.plan} value={plan} onChange={(e) => setPlan(e.target.value)} options={['start', 'pro', 'business', 'enterprise'].map((x) => ({ value: x, label: x.toUpperCase() }))} />
-        <Input type="date" label={A.periodEnd} value={end} onChange={(e) => setEnd(e.target.value)} />
-        <Textarea wrapClass="sm:col-span-2" className="font-mono text-xs" label={A.customLimits} placeholder='{"stores":5}' value={limits} onChange={(e) => setLimits(e.target.value)} error={jsonErr} />
+        <Select label={A.plan} value={plan} onChange={(e) => setPlan(e.target.value)} error={m.error?.fields.plan_code}
+          options={['start', 'pro', 'business', 'enterprise'].map((x) => ({ value: x, label: x.toUpperCase() }))} />
+        <Select label="Durum" value={status} onChange={(e) => setStatus(e.target.value)} error={m.error?.fields.status}
+          options={[['trialing', 'Deneme'], ['active', 'Aktif (ödemeli)'], ['past_due', 'Ödeme gecikmiş'], ['cancelled', 'İptal (dönem sonunda)'], ['expired', 'Süresi dolmuş']].map(([value, label]) => ({ value, label }))} />
+        {status === 'trialing'
+          ? <Input type="date" label="Deneme bitişi (boş: değişmez)" value={trialEnd} onChange={(e) => setTrialEnd(e.target.value)} error={m.error?.fields.trial_ends_at} />
+          : <Input type="date" label={A.periodEnd + ' (boş: değişmez)'} value={end} onChange={(e) => setEnd(e.target.value)} error={m.error?.fields.current_period_end} />}
+        <div className="hidden sm:block" />
+        <Textarea wrapClass="sm:col-span-2" className="font-mono text-xs" label={A.customLimits} placeholder='{"stores":5}' value={limits} onChange={(e) => setLimits(e.target.value)} error={jsonErr ?? m.error?.fields.custom_limits} />
+        <Textarea wrapClass="sm:col-span-2" label="Gerekçe (zorunlu — denetim kaydına yazılır)" placeholder="Ör. HİKWO pilotu: üretim maliyetleri için BUSINESS denemesi" value={reason} onChange={(e) => setReason(e.target.value)} error={m.error?.fields.reason} />
+        <p className="sm:col-span-2 -mt-2 text-xs text-muted">"Aktif" durumu yalnız doğrulanmış ödeme ya da onaylı havale sonrası seçilmelidir. Pilot ve ücretsiz kullanım için "Deneme" kullanın.</p>
       </div>
     </Modal>
   );

@@ -1,3 +1,8 @@
+> **Gerçek veri doğrulaması (HİKWO, 2026-12-01):**
+> - ✅ Trendyol finans yanıtında `transactionType` yerelleştirilmiş (Türkçe) gelir: "Satış", "İndirim", "Kupon". Sınıflandırma sorgulanan İngilizce türe göre yapılır.
+> - ✅ Satıcı kuponu sipariş kaleminde değil, hakedişte "Kupon" kesintisi olarak gelir → PE-1.1.0 satıcı gelirini hakedişten alır.
+> - ⏳ commissionAmount KDV dahil mi, DeductionInvoices açıklamaları, stopaj ve ödeme kayıtları: yeniden senkron sonrası doğrulanacak.
+
 # Pazaryeri veri eşlemesi (Trendyol · Hepsiburada)
 
 Kaynak: uç noktalar, kimlik başlıkları, pencereler, sayfalama, alan yedekleri ve 429 davranışı KOBIFIX360 üretim entegrasyonlarından

@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## [0.5.5] — 2026-12-01 · HİKWO gerçek Trendyol verisiyle bulunan düzeltmeler
+- **Kritik düzeltme:** Trendyol finans yanıtında işlem türü Türkçe etiketle geliyor ("Satış", "İndirim", "Kupon"). Tanınmadığı için satış hakedişi "diğer alacak" sayılıp kârı şişiriyordu (ör. sipariş 11867858679: %94 marj). Sınıflandırma artık sorgulanan türe göre; Türkçe etiketler yedek eşlemede. Satış satırındaki gerçek komisyon da artık okunuyor.
+- **Güvenlik ağı:** sınıflandırılamamış ve incelenmemiş alacak kârı artırmaz (`unclassified_credit_excluded`).
+- **Profit Engine PE-1.1.0:** satış hakedişi geldiyse satıcı geliri hakediştir (Trendyol satıcı kuponunu kalemde değil hakedişte gösteriyor). Fark %30'u aşarsa otomatik uygulanmaz, incelemeye düşer.
+- Super Admin abonelik formu: durum, deneme bitişi, zorunlu gerekçe ve alan hataları.
+- `bin/resync-finance.php`: yanlış sınıflandırılmış finans hareketlerini silip yeniden çeker.
+
 ## [0.5.4] — 2026-12-01 · Staging (HİKWO pilotu) düzeltmeleri
 - Düzeltildi: "Eksik maliyetler" listesinden maliyet girilemiyordu (ürün kimliği alan adı uyumsuzluğu).
 - Düzeltildi: iç içe pencerelerden sonra sayfa kaydırması kilitli kalıyordu.

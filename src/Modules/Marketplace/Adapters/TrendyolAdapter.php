@@ -170,7 +170,7 @@ final class TrendyolAdapter extends BaseAdapter
         try {
             $res = $this->req("/integration/finance/che/sellers/{$this->sid()}/$ep", ['startDate' => self::ms($w->from . ' 00:00:00'), 'endDate' => self::ms($w->to . ' 23:59:59'),
                 'transactionType' => $type, 'page' => $page, 'size' => 500]);
-            foreach ((array)($res['content'] ?? []) as $x) if (is_array($x)) foreach ($this->mapFinance($x, $ep === 'settlements' ? 'trendyol.settlement' : 'trendyol.otherfinancial', $r->warnings) as $tx) $r->transactions[] = $tx;
+            foreach ((array)($res['content'] ?? []) as $x) if (is_array($x)) foreach ($this->mapFinance($x, $ep === 'settlements' ? 'trendyol.settlement' : 'trendyol.otherfinancial', $r->warnings, $type) as $tx) $r->transactions[] = $tx;
             $more = $page + 1 < (int)($res['totalPages'] ?? 0);
         } catch (MarketplaceError $e) {
             if ($e->isAuth() || $e->kind === MarketplaceError::RATE_LIMIT || $e->kind === MarketplaceError::NETWORK) throw $e;
@@ -184,15 +184,18 @@ final class TrendyolAdapter extends BaseAdapter
     }
 
     /** @return NormalizedTransaction[] */
-    public function mapFinance(array $x, string $source, array &$warnings = []): array
+    public function mapFinance(array $x, string $source, array &$warnings = [], ?string $queriedType = null): array
     {
         $id = (string)($x['id'] ?? '');
         if ($id === '') { $warnings[] = 'Kimliği olmayan Trendyol finans kaydı atlandı.'; return []; }
-        $rawType = (string)($x['transactionType'] ?? '');
+        $rawType = (string)($x['transactionType'] ?? '');            // gösterim için (Trendyol yanıtta Türkçe etiket döndürür: "Satış")
+        // Sınıflandırma anahtarı: SORGULADIĞIMIZ tür (transactionType=Sale). Yanıttaki etiket yerelleştirilmiş olabilir;
+        // sorgu türü yoksa (ör. ham kayıttan yeniden işleme) Türkçe etiket kanonik İngilizce ada çevrilir.
+        $kind = $queriedType ?? (MarketplaceMapping::canonicalTrendyolType($rawType) ?? $rawType);
         $credit = $this->money($x['credit'] ?? 0, $warnings); $debt = $this->money($x['debt'] ?? 0, $warnings);
         $net = $credit - $debt;
         $desc = self::clean($x['description'] ?? null, 500);
-        [$type, $review, $invert] = MarketplaceMapping::classify($this->map, $rawType, (string)$desc, $net);
+        [$type, $review, $invert] = MarketplaceMapping::classify($this->map, $kind, (string)$desc, $net);
         $amount = $invert ? -$net : $net;
         $txDate = self::dt($x['transactionDate'] ?? null) ?? date('Y-m-d H:i:s');
         $due = ($d = self::dt($x['paymentDate'] ?? null)) ? substr($d, 0, 10) : null;
@@ -210,13 +213,13 @@ final class TrendyolAdapter extends BaseAdapter
             'description' => $desc, 'needsReview' => $review])];
         // satış/iade/indirim satırındaki komisyon → ayrı COMMISSION hareketi (aynı external_id, farklı tür)
         $signs = (array)($this->map['commission_sign'] ?? []);
-        if (isset($signs[$rawType]) && isset($x['commissionAmount']) && is_numeric($x['commissionAmount'])) {
+        if (isset($signs[$kind]) && isset($x['commissionAmount']) && is_numeric($x['commissionAmount'])) {
             $c = abs($this->money($x['commissionAmount'], $warnings));
             if ($c !== 0) {
                 $review = false;
-                if ($rawType === 'Sale' && isset($x['sellerRevenue']) && is_numeric($x['sellerRevenue']) && abs(($net - $c) - $this->money($x['sellerRevenue'])) > 1) $review = true;
+                if ($kind === 'Sale' && isset($x['sellerRevenue']) && is_numeric($x['sellerRevenue']) && abs(($net - $c) - $this->money($x['sellerRevenue'])) > 1) $review = true;
                 $rate = isset($x['commissionRate']) && is_numeric($x['commissionRate']) ? ' (%' . $x['commissionRate'] . ')' : '';
-                $out[] = new NormalizedTransaction(...$common + ['source' => $source, 'externalId' => $id, 'type' => TxType::COMMISSION, 'rawType' => mb_substr($rawType . ':commissionAmount', 0, 80), 'amount' => (int)$signs[$rawType] * $c,
+                $out[] = new NormalizedTransaction(...$common + ['source' => $source, 'externalId' => $id, 'type' => TxType::COMMISSION, 'rawType' => mb_substr($rawType . ':commissionAmount', 0, 80), 'amount' => (int)$signs[$kind] * $c,
                     'txDate' => $txDate, 'vatIncluded' => (bool)($this->map['commission_vat_included'] ?? true), 'vatBp' => (int)($this->map['fee_vat_bp'] ?? 2000),
                     'description' => 'Komisyon' . $rate, 'needsReview' => $review]);
             }

@@ -119,6 +119,23 @@ final class MarketplaceMapping
         return [$sign < 0 ? T::OTHER_DEDUCTION : T::OTHER_CREDIT, true, false];
     }
 
+    /**
+     * Trendyol'un yanıtta döndürdüğü Türkçe işlem etiketi → sorguda kullanılan kanonik İngilizce tür.
+     * Doğrulanan etiketler (HİKWO gerçek verisi, 2026-12-01): Satış, İndirim, Kupon. Diğerleri aynı adlandırmayla eklendi;
+     * eşleşmeyen etiket null döner ve kayıt "inceleme gerekli" olarak işaretlenir (kârı ARTIRMAZ).
+     */
+    public const TRENDYOL_TR_LABELS = [
+        'satis' => 'Sale', 'iade' => 'Return', 'indirim' => 'Discount', 'indirim iptal' => 'DiscountCancel', 'indirim iptali' => 'DiscountCancel',
+        'kupon' => 'Coupon', 'kupon iptal' => 'CouponCancel', 'kupon iptali' => 'CouponCancel',
+        'odeme' => 'PaymentOrder', 'odeme emri' => 'PaymentOrder', 'stopaj' => 'Stoppage', 'kesinti faturasi' => 'DeductionInvoices',
+    ];
+
+    public static function canonicalTrendyolType(string $label): ?string
+    {
+        $n = trim(preg_replace('/\s+/', ' ', self::norm($label)));
+        return self::TRENDYOL_TR_LABELS[$n] ?? null;
+    }
+
     /** Türkçe duyarlı küçük harf + aksansız. */
     public static function norm(string $s): string
     {

@@ -72,7 +72,8 @@ final class ProfitService
             }
         }
         $txs = array_map(fn($t) => ['id' => (int)$t['id'], 'type' => $t['type'], 'amount' => (int)$t['amount'], 'vat_included' => (bool)$t['vat_included'], 'vat_bp' => (int)$t['vat_bp'],
-            'barcode' => (string)$t['barcode'], 'payment_date' => $t['payment_date'], 'paid' => (bool)$t['is_paid'], 'description' => (string)$t['description']],
+            'barcode' => (string)$t['barcode'], 'payment_date' => $t['payment_date'], 'paid' => (bool)$t['is_paid'], 'description' => (string)$t['description'],
+            'needs_review' => (bool)$t['needs_review'] && $t['reviewed_at'] === null],
             $db->all("SELECT * FROM fin_transactions WHERE order_id=? ORDER BY id", [$order['id']]));
         return [
             'order' => ['id' => (int)$order['id'], 'order_number' => $order['order_number'], 'order_date' => $order['order_date'], 'status' => $order['status'], 'package_count' => (int)$order['package_count']],
