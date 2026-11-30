@@ -1,0 +1,14 @@
+/vendor/
+/node_modules/
+/frontend/node_modules/
+/config/config.php
+/storage/logs/*
+/storage/exports/*
+/storage/uploads/*
+/storage/cache/*
+!/storage/**/.gitkeep
+.env
+*.log
+*.sql.gz
+/public/app/
+.phpunit.cache/
