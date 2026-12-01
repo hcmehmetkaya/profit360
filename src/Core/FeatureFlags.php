@@ -27,8 +27,12 @@ final class FeatureFlags
 
     public static function reset(): void { self::$cache = null; }
 
+    /** Güncelleme/geri dönüş sırasında bin/update.sh ve bin/rollback.sh'ın koyduğu dosya bayrağı (veritabanı migration'dayken de çalışır). */
+    public static function maintenanceFile(): string { return rtrim((string)Config::get('storage'), '/') . '/.maintenance'; }
+
     public static function maintenance(): bool
     {
+        if (is_file(self::maintenanceFile())) return true;
         try { return Database::platform()->val("SELECT v FROM system_settings WHERE k='maintenance_mode'") === '1'; } catch (\Throwable) { return false; }
     }
 }

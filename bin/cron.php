@@ -8,6 +8,8 @@ use Profit360\Core\App;
 use Profit360\Core\Jobs\Queue;
 use Profit360\Core\Tenant;
 
+if (is_file(\Profit360\Core\FeatureFlags::maintenanceFile())) exit(0);   // güncelleme sürüyor
+@file_put_contents(\Profit360\Core\Config::get('storage') . '/cache/cron.heartbeat', (string)time());
 $now = time(); [$min, $hour] = [(int)date('i', $now), (int)date('G', $now)];
 $match = function (string $expr, int $v): bool {
     if ($expr === '*') return true;
