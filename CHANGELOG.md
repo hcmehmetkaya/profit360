@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## [0.8.0] — 2026-12-02 · Buybox takibi
+- **Yeni ekran: Buybox** (Finans menüsü). Trendyol resmî **Ürün Buybox Kontrol Servisi** (`POST /integration/product/sellers/{sellerId}/products/buybox-information`, 10 barkod/istek) ile her ürünün buybox sırası, buybox fiyatı ve rakip olup olmadığı. Salt okunur; 3 saatte bir otomatik (`buybox.refresh_all`) ve "Verileri güncelle" ile.
+- Özet: buybox kazanan / kaybedilen, **kaybedilen ama buybox fiyatında hâlâ kârlı** ürünler, kazanma oranı (rakipli ürünlerde). Liste fiyatınızda ve buybox fiyatında gerçek birim kâr (komisyon tarifesi aralığı, gerçek kargo/barem, hizmet bedeli, ambalaj, maliyet); elle fiyat girip hesaplama.
+- 2./3. buybox fiyatı resmî dokümanda yok; yalnız yanıtta gelirse gösterilir.
+- Ortak fiyat-kâr hesabı `Promotions\PriceProfit` (promosyon ve buybox aynı kural).
+- `bin/probe-trendyol-buybox.php`: servisin hesapta çalıştığını 3 barkodla doğrulayan salt-okunur komut.
+- Veritabanı: Buybox/001 (`buybox_status`).
+
 ## [0.7.4] — 2026-12-01 · İade zarar analizi ve reklam endeksleri
 - **Yeni rapor: İade zarar analizi** (Rapor Merkezi → Giderler): ürün bazında iade adedi ve oranı, iade kargosu ve işlem, yeniden satılamayan ürün kaybı (hesap izinden), iade edilen adetlerin boşa giden gönderi kargosu, toplam iade zararı ve iade başı zarar.
 - **Reklam giderleri raporu:** ciro, katkı kârı, **Reklam / kâr %** ve **Reklam / ciro %** endeksleri eklendi.

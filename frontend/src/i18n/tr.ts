@@ -33,7 +33,7 @@ export const tr = {
   nav: {
     dashboard: 'Genel Bakış', orders: 'Siparişler', products: 'Ürünler', costs: 'Maliyet Merkezi', profitability: 'Kârlılık Analizi',
     marketplaces: 'Pazaryerleri', commissions: 'Komisyonlar', shipping: 'Kargo Giderleri', returns: 'İadeler', ads: 'Reklam Giderleri',
-    expenses: 'Genel Giderler', pricing: 'Fiyatlandırma', promotions: 'Promosyon Kârlılığı', settlements: 'Hakedişler', reports: 'Rapor Merkezi', notifications: 'Bildirimler',
+    expenses: 'Genel Giderler', pricing: 'Fiyatlandırma', promotions: 'Promosyon Kârlılığı', buybox: 'Buybox', settlements: 'Hakedişler', reports: 'Rapor Merkezi', notifications: 'Bildirimler',
     settings: 'Ayarlar', billing: 'Aboneliğim', admin: 'Süper Yönetici', onboarding: 'Kurulum', support: 'Destek',
     groups: { overview: 'Analiz', operations: 'Operasyon', costs: 'Gider kalemleri', finance: 'Finans', system: 'Hesap' },
   },
@@ -281,6 +281,18 @@ export const tr = {
     profit: 'Birim kâr', margin: 'Marj', markup: 'Maliyet üstü', vsCurrent: 'Mevcut fiyata göre', priceDelta: 'Fiyat farkı', profitDelta: 'Birim kâr farkı', withoutAds: 'Reklamsız kâr',
     resultEmpty: 'Değerleri girip “Hesapla”ya basın.', simMode: 'Senaryo', simChange: 'Fiyatları % değiştir', simTarget: 'Hedef marja göre fiyatla', changePct: 'Değişim (%)', simRun: 'Simüle et',
     simIds: 'Ürün ID’leri (virgülle; boşsa filtreye uyan tümü)', currentProfit: 'Mevcut kâr', newProfit: 'Yeni kâr', impact: 'Toplam etki', price: 'Fiyat', newPrice: 'Yeni fiyat',
+  },
+  buybox: {
+    title: 'Buybox', subtitle: "Trendyol'da buybox kimde, sıranız kaç ve buybox fiyatında gerçekte ne kazanırsınız.",
+    refresh: 'Verileri güncelle', refreshQueued: "Buybox verileri Trendyol'dan çekiliyor; birkaç dakika içinde güncellenir.", lastUpdate: 'Son güncelleme',
+    winning: 'Buybox kazanan', losing: 'Buybox kaybedilen', losingProfitable: 'Kaybedilen ama kazanılabilir', losingProfitableSub: 'Buybox fiyatında hâlâ kârlı',
+    winRate: 'Kazanma oranı', ofCompetitive: '{n} rakipli üründen', competitorsAhead: 'Rakipler önde', competitiveOf: '{n} rakipli / {t} ürün',
+    emptyTitle: 'Henüz buybox verisi yok', emptyBody: '"Verileri güncelle" ile Trendyol\'dan buybox durumunu çekin. Sonraki güncellemeler 3 saatte bir otomatik yapılır.',
+    search: 'Ürün adı, barkod, SKU…', status: 'Durum', product: 'Ürün', listPrice: 'Liste fiyatı', buyboxPrice: 'Buybox fiyatı', order: 'Sıra', manual: 'Manuel fiyat',
+    manualPh: 'Fiyat', calc: 'Hesapla', next: 'Sonraki', showing: '{t} üründen {n} gösteriliyor', more: 'Daha fazla göster', noRows: 'Bu filtreye uyan ürün yok.',
+    profit: '{v} kâr', loss: '{v} zarar', shipping: 'Kargo', needCost: 'Maliyet girin', needMatch: 'Ürün eşleşmedi', unmatched: 'Eşleşmedi', costMissing: 'Maliyet eksik',
+    statuses: { winning: 'Kazanıyor', losing: 'Kaybediyor', single: 'Rekabet yok (tek satıcı)', unknown: 'Bilinmiyor' } as Record<string, string>,
+    filters: { all: 'Tümü', losing: 'Kaybediyor', losing_profitable: 'Kaybediyor, buybox fiyatında kârlı', winning: 'Kazanıyor', single: 'Tek satıcı' } as Record<string, string>,
   },
   promotions: {
     title: 'Promosyon Kârlılığı', subtitle: 'Trendyol promosyon seçeneklerinin (komisyon tarifesi, avantajlı etiket, flaş) her fiyatında gerçek net kârınız (maliyet, kargo, hizmet bedeli ve ambalaj dahil).',

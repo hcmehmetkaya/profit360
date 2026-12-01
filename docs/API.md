@@ -199,3 +199,11 @@ Bkz. `docs/INTEGRATION_KOBIFIX360.md`.
 | POST | /promotions/import | aynı, dosya türü (komisyon tarifesi / avantajlı etiket) başlıklardan tanınır |
 | GET | /promotions/analysis | `kind=commission_tariff|advantage_label`; yapı aşağıdakiyle aynı, seçeneklerde `title`, `commission_basis` (tariff/current) |
 | GET | /promotions/commission-tariff | son yüklemenin analizi (`store_id`, `import_id` isteğe bağlı): ürün başına dönemler → 4 aralık seçeneği (fiyat, komisyon, kâr dökümü, `best`, `is_current`, `below_target`) |
+
+
+## Buybox (izin `pricing.use`, özellik `pricing`)
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | /buybox | son buybox durumu (`store_id` isteğe bağlı): özet (winning, losing, single, competitive, losing_profitable, win_rate_pct) ve ürün satırları (sıra, buybox fiyatı, liste fiyatında ve buybox fiyatında kâr) |
+| POST | /buybox/refresh | Trendyol'dan yenilemeyi kuyruğa alır (`store_id` isteğe bağlı) |
+| GET | /buybox/quote | `barcode`, `price`: verilen fiyatta birim kâr |

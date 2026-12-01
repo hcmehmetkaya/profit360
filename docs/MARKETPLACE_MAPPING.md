@@ -101,3 +101,9 @@ hatalarında 4 deneme, üstel bekleme (1,2 sn → …, `Retry-After`'a uyar), ma
 - Sayfa: `TeklifÜrünleri`, 22 sütun. Her satır bir teklif (ürün × gün): `24 Saat Fiyat`, `24 Saat Flaş Başlangıç/Bitiş Tarihi` ("02/12/2026 00:00"), 3 saatlik sütunlar boş olabilir.
 - `Mevcut Fiyat` (TSF), `Müşterinin Gördüğü Fiyat`, `Mevcut Komisyon`. Flaş komisyonu YOK; Trendyol ekranındaki flaş komisyonu ürünün komisyon tarifesi aralığıyla aynı (216,82 TL → 3. aralık %10,1).
 - Aynı ürünün günlere göre fiyatı değişebilir (HİKWO: 61 üründen 18'i).
+
+
+## Trendyol Ürün Buybox Kontrol Servisi (resmî doküman: developers.trendyol.com "Ürün Buybox Kontrol Servisi")
+- `POST /integration/product/sellers/{sellerId}/products/buybox-information`, gövde `{"barcodes": [...]}` (en çok 10), dakikada 1000 istek.
+- Yanıt `buyboxInfo[]`: `barcode`, `buyboxOrder`, `buyboxPrice`, `hasMultipleSeller`. `secondBuyboxPrice` / `thirdBuyboxPrice` dokümanda yok, üçüncü taraf kaynaklara göre üretimde gelebiliyor → yalnız varsa kullanılır.
+- Gövde biçimi HİKWO hesabında `bin/probe-trendyol-buybox.php` ile doğrulanmalı.

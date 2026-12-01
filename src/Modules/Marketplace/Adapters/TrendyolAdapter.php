@@ -208,6 +208,33 @@ final class TrendyolAdapter extends BaseAdapter
         return $out;
     }
 
+    /**
+     * Ürün Buybox Kontrol Servisi (developers.trendyol.com "Ürün Buybox Kontrol Servisi"): POST /integration/product/sellers/{sid}/products/buybox-information,
+     * gövde {"barcodes": [...]} en çok 10 barkod; yanıt {buyboxInfo: [{barcode, buyboxOrder, buyboxPrice, hasMultipleSeller, (secondBuyboxPrice, thirdBuyboxPrice)}]}.
+     * 2./3. fiyat alanları resmî dokümanda yok; yalnız geldiyse kullanılır. Salt okunur.
+     * @param string[] $barcodes
+     * @return array<int, array{barcode:string, order:?int, price:?string, multiple:?bool, second:?string, third:?string, raw:array}>
+     */
+    public function fetchBuybox(array $barcodes): array
+    {
+        $barcodes = array_values(array_slice(array_unique(array_filter(array_map('strval', $barcodes), fn($b) => $b !== '')), 0, 10));
+        if (!$barcodes) return [];
+        if ($this->sid() === '' || ($this->cred['api_key'] ?? '') === '' || ($this->cred['api_secret'] ?? '') === '')
+            throw new MarketplaceError(MarketplaceError::CONFIG, 'Trendyol bağlantı bilgileri eksik.');
+        $h = ['Accept' => 'application/json', 'Content-Type' => 'application/json', 'Authorization' => 'Basic ' . base64_encode($this->cred['api_key'] . ':' . $this->cred['api_secret']),
+            'User-Agent' => $this->sid() . ' - SelfIntegration'];
+        $res = $this->send('POST', $this->base() . "/integration/product/sellers/{$this->sid()}/products/buybox-information", $h, [], json_encode(['barcodes' => $barcodes]))->json();
+        $list = $res['buyboxInfo'] ?? (array_is_list($res) ? $res : []);
+        $num = fn($v) => is_numeric($v) ? (string)$v : null;
+        $out = [];
+        foreach ((array)$list as $x) {
+            if (!is_array($x) || !isset($x['barcode'])) continue;
+            $out[] = ['barcode' => (string)$x['barcode'], 'order' => is_numeric($x['buyboxOrder'] ?? null) ? (int)$x['buyboxOrder'] : null, 'price' => $num($x['buyboxPrice'] ?? null),
+                'multiple' => isset($x['hasMultipleSeller']) ? (bool)$x['hasMultipleSeller'] : null, 'second' => $num($x['secondBuyboxPrice'] ?? null), 'third' => $num($x['thirdBuyboxPrice'] ?? null), 'raw' => $x];
+        }
+        return $out;
+    }
+
     /** @return NormalizedTransaction[] */
     public function mapFinance(array $x, string $source, array &$warnings = [], ?string $queriedType = null): array
     {

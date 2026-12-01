@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { LayoutDashboard, ShoppingCart, Package, Calculator, PieChart, Store, Percent, Truck, Undo2, Megaphone, Receipt, Tags, Landmark, FileBarChart, Bell, Settings, CreditCard, BadgePercent } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Package, Calculator, PieChart, Store, Percent, Truck, Undo2, Megaphone, Receipt, Tags, Landmark, FileBarChart, Bell, Settings, CreditCard, BadgePercent, Trophy } from 'lucide-react';
 import type { FeatureKey, Permission } from '@/api/types';
 import { t } from '@/i18n';
 
@@ -31,6 +31,7 @@ export const NAV: NavItem[] = [
   { to: '/expenses', label: t.nav.expenses, icon: Receipt, perm: 'reports.view', feature: 'expenses', carryFilters: true, group: 'costs' },
   { to: '/pricing', label: t.nav.pricing, icon: Tags, perm: 'pricing.use', feature: 'pricing', group: 'finance' },
   { to: '/promotions', label: t.nav.promotions, icon: BadgePercent, perm: 'pricing.use', feature: 'pricing', group: 'finance' },
+  { to: '/buybox', label: t.nav.buybox, icon: Trophy, perm: 'pricing.use', feature: 'pricing', group: 'finance' },
   { to: '/settlements', label: t.nav.settlements, icon: Landmark, perm: 'settlements.view', feature: 'settlements', carryFilters: true, group: 'finance' },
   { to: '/reports', label: t.nav.reports, icon: FileBarChart, perm: 'reports.view', carryFilters: true, group: 'finance' },
   { to: '/notifications', label: t.nav.notifications, icon: Bell, perm: 'dashboard.view', group: 'system' },

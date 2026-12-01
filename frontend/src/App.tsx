@@ -31,6 +31,7 @@ const CostReport = lazy(() => import('@/pages/CostReport'));
 const Expenses = lazy(() => import('@/pages/Expenses'));
 const Pricing = lazy(() => import('@/pages/Pricing'));
 const Promotions = lazy(() => import('@/pages/Promotions'));
+const Buybox = lazy(() => import('@/pages/Buybox'));
 const Settlements = lazy(() => import('@/pages/Settlements'));
 const Reports = lazy(() => import('@/pages/Reports'));
 const Notifications = lazy(() => import('@/pages/Notifications'));
@@ -123,6 +124,7 @@ function Root() {
         <Route path="expenses" element={<Expenses />} />
         <Route path="pricing" element={<Pricing />} />
         <Route path="promotions" element={<Promotions />} />
+        <Route path="buybox" element={<Buybox />} />
         <Route path="settlements" element={<Settlements />} />
         <Route path="reports" element={<Reports />} />
         <Route path="reports/:key" element={<Reports />} />

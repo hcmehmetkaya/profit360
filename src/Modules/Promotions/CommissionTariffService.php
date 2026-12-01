@@ -396,7 +396,7 @@ final class CommissionTariffService
     }
 
     /** Ürünün tek adetlik siparişlerinde en sık görülen paket desisi. @return array<int,int> */
-    private static function productDesi(Db $db, int $sid, array $pids): array
+    public static function productDesi(Db $db, int $sid, array $pids): array
     {
         if (!$pids) return [];
         $rows = $db->all("SELECT pid, desi, COUNT(*) c FROM (SELECT MAX(l.product_id) pid, MAX(o.cargo_desi) desi FROM orders o JOIN order_lines l ON l.order_id=o.id
