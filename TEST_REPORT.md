@@ -1,5 +1,15 @@
 # PROFIT360 — Test raporu
 
+## V0.8.2 — Veri bütünlüğü (2026-12-02, yerel)
+| Test | Sonuç |
+|---|---|
+| `vendor/bin/phpunit` | ✅ 159 test, 2.889 doğrulama (yeni: OrderDedupTest, CoverageTest, eksik maliyet şablonu gidiş-dönüş, promosyon ürün ekleme) |
+| e2e taraması | ✅ 48 ekran, SORUN YOK |
+| Mükerrer önleme | ✅ Excel'de API'deki sipariş atlanır; aynı dosya tekrar → kopya yok; API sonradan gelince aktarılan kayıt kalkar, finans hareketi API siparişine bağlanır |
+| Eşleşmemiş finans analizi | ✅ 5 nedenin hepsi geçici test hareketleriyle doğrulandı (sonra silindi) |
+| Eksik maliyet şablonu | ✅ indir → doldur → içe aktar: 2 maliyet, 0 hata; maliyet tüm geçmişe (2000-01-01), siparişler yeniden hesaplandı |
+| Veri kapsama | ✅ %28,57 kritik senaryo, neden kırılımı ve yönlendirmeler; demo %91,6 iyi (görsel: masaüstü + 390 px) |
+
 ## V0.8.1 — Staging stabilizasyonu (2026-12-02, yerel ortam: PHP 8.3.6, MariaDB 10.11, Chromium)
 | Test | Sonuç | Not |
 |---|---|---|

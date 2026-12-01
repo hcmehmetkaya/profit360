@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## [0.8.2] — 2026-12-02 · Veri bütünlüğü (V1.0.0 sprint, Faz 2)
+- **Kritik düzeltme — mükerrer sipariş:** Excel ile aktarılan sipariş, API'den zaten gelmiş bir siparişle aynıysa iki kez sayılıyordu (belgede anlatılan "API kaydı yerini alır" davranışı kodda yoktu). Artık: API'de olan sipariş numarası aktarılmaz (`stats.already_from_api`); aktarılmış sipariş sonradan API'den gelirse aktarılan kayıt kaldırılır, finans hareketleri API siparişine yeniden bağlanır.
+- **Veri kapsama kartı (Genel Bakış):** satışın kâr hesabına giren oranı, giremeyen kısmın nedeni (maliyet eksik / ürün eşleşmesi yok / mağaza kuralı eksik), kesinleşmiş-tahmini-eksik verili sipariş sayıları, siparişi bulunamayan finans hareketleri ve yönlendirmeler; kapsama < %70 kritik uyarı ("gösterilen kâr eksik"). `GET /dashboard/coverage`.
+- **Eksik maliyet şablonu:** Maliyet Merkezi → Eksik maliyetler → "Eksik maliyet şablonu (Excel)": kâra en çok etki edenden sıralı, maliyet içe aktarımıyla aynı başlıklar (BİLGİ sütunları yüklenmez); ilk maliyet tarih boş bırakılırsa tüm geçmiş siparişlere uygulanır. `GET /costs/missing/template`.
+- **Promosyon: eşleşmeyen ürünleri kataloğa ekle:** Trendyol ürün kataloğu çekilmediği için hiç satılmamış ürünler eşleşmiyordu; Trendyol Excel'indeki gerçek bilgilerle (barkod, ad, marka, kategori, TSF) maliyetsiz ürün oluşturulur.
+- **`bin/analyze-unmatched-finance.php`** (salt-okunur): siparişe bağlanamamış finans hareketlerinin nedeni (sipariş no yok / ilk siparişten önce / ilk 45 gün / sistemde yok / var ama bağlanmamış), tür, ay ve tutar dökümü.
+
 ## [0.8.1.1] — 2026-12-02 · Buybox: kendi fiyatınız müşterinin gördüğü fiyat (finansal düzeltme)
 - **Düzeltme:** Buybox ekranında kendi fiyatınızdaki kâr TSF (ör. 399) üzerinden hesaplanıyordu; Trendyol `buyboxPrice` ise müşterinin gördüğü fiyattır (HİKWO staging'de doğrulandı: 379,05 = 399 × %95 sepette indirim). Kâr olduğundan yüksek görünüyordu.
 - Kendi fiyatınız artık: buybox sizdeyse buybox fiyatı; değilse TSF × (yüklenen promosyon Excel'indeki müşteri fiyatı / TSF); o da yoksa TSF ("indirimler hariç" uyarısıyla). Sütun: "Sizin fiyatınız (müşterinin gördüğü)".

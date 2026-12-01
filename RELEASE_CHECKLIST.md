@@ -26,12 +26,13 @@ Durum: ✅ tamam · ◐ kısmen · ⏳ kullanıcı/sunucu adımı bekliyor · �
 | Sunucu sağlık raporu (doctor) | ✅ sorun yok |
 
 ## Faz 2 — V0.8.2 Veri bütünlüğü
-- [ ] 39.046 eşleşmemiş finans hareketi analizi (tarih/tür/mağaza, neden)
-- [ ] Eski Trendyol siparişleri Excel/CSV aktarımı + eşleştirme önizlemesi + mükerrer önleme
-- [ ] Finans hareketlerinin yeniden eşleştirilmesi; eşleşmeyenler raporu (sahte sipariş yok)
-- [ ] 160 eksik maliyet için toplu şablon
-- [ ] Genel gider ve maliyet eksikliği uyarıları kontrolü
-- [ ] Dashboard veri kapsama oranı (toplam / hesaplanabilen / maliyeti eksik / kesinleşmiş / tahmini / eşleşmemiş) + düşük kalite uyarısı
+- [x] Eşleşmemiş finans hareketi analiz komutu (yerelde 5 nedenle doğrulandı) — ⏳ HİKWO sunucu çıktısı
+- [◐] Eski Trendyol siparişleri Excel aktarımı: mevcut önizleme + eşleme sihirbazı; **mükerrer önleme iki yönlü eklendi** (test) — ⏳ Trendyol sipariş Excel örneğiyle sütun eşlemesi doğrulanacak
+- [x] Finans hareketleri aktarımdan sonra yeniden eşleşir (relink), API gelince aktarılan kayıt yerini bırakır; eşleşmeyenler analiz komutu + kapsama kartında. Sahte sipariş oluşturulmaz.
+- [x] Eksik maliyet toplu şablonu (indir → doldur → aynı içe aktarma; test)
+- [x] Maliyet eksikliği uyarısı: kapsama kartı + mevcut "Eksik maliyet" uyarı kuralı; genel gider girilmemişse faaliyet kârı = katkı kârı (raporlarda not)
+- [x] Dashboard veri kapsama kartı + düşük kalite uyarısı
+- [x] Promosyon dosyalarındaki eşleşmeyen ürünler: neden (katalog senkronu yok) + kataloğa ekleme
 
 ## Faz 3 — V0.9.0 Finansal kabul (≥30 gerçek sipariş)
 - [ ] Senaryo kapsamı (tek/çok ürün, çok adet, indirim, kupon, kısmi/tam iade, iptal, farklı komisyon ve KDV, barem, desi, hizmet bedeli, stopaj, faturası kesilmemiş gider, kesinleşmiş hakediş, eksik maliyet)

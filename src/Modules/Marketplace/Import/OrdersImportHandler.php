@@ -14,8 +14,8 @@ use Profit360\Modules\Marketplace\IngestService;
 /**
  * Sipariş aktarımı (Excel/CSV): her satır bir sipariş KALEMİ; aynı sipariş numaralı satırlar tek siparişte birleşir.
  * Seçilen mağazaya yazılır (manuel mağaza ya da API'nin geriye bakma sınırı dışındaki eski geçmiş).
- * Aynı dosyanın yeniden aktarımı mükerrer üretmez (anahtar: mağaza + sipariş no). API aynı numaralı siparişi
- * getirirse aktarılan kaydın yerini alır (IngestService).
+ * Aynı dosyanın yeniden aktarımı mükerrer üretmez (anahtar: mağaza + sipariş no). API'den zaten gelmiş sipariş numarası aktarılmaz;
+ * API aynı numaralı siparişi sonradan getirirse aktarılan kayıt kaldırılır ve API kaydı geçerli olur (IngestService::ingestOrder).
  */
 final class OrdersImportHandler implements ImportHandler
 {
@@ -119,8 +119,15 @@ final class OrdersImportHandler implements ImportHandler
         }
 
         $orders = []; $rowsOf = [];
+        // mükerrer önleme (V0.8.2): pazaryeri API'sinden zaten gelmiş sipariş numaraları aktarılmaz (aynı sipariş iki kez sayılmasın)
+        $apiNums = [];
+        foreach (array_chunk(array_map('strval', array_keys($groups)), 500) as $ch)
+            foreach (Database::tenant()->all("SELECT DISTINCT order_number FROM orders WHERE store_id=? AND external_key NOT LIKE 'imp:%' AND order_number IN (" . \Profit360\Core\Db\Db::in($ch) . ")", [(int)$store['id'], ...$ch]) as $x)
+                $apiNums[(string)$x['order_number']] = true;
+        $ctx->stats['already_from_api'] = ($ctx->stats['already_from_api'] ?? 0) + count($apiNums);   // ekranda: "N sipariş API'den zaten geldiği için atlandı"
         foreach ($groups as $on => $g) {
             $on = (string)$on;
+            if (isset($apiNums[$on])) { foreach ($g['rows'] as $rn) $ctx->skipped(); continue; }
             if (!empty($g['bad'])) { foreach ($g['rows'] as $rn) if (!in_array($rn, $g['badRows'] ?? [], true)) $ctx->skipped(); continue; }
             $kept = 0; $ret = 0; $all = 0;
             foreach ($g['lines'] as $l) { $all += $l->qty; $kept += $l->qty - $l->cancelledQty - $l->returnedQty; $ret += $l->returnedQty; }

@@ -107,6 +107,12 @@ final class IngestService
         [, $rawNew] = $this->raw($o->rawSource, $o->externalKey, $o->raw);
         $ex = $this->db->one("SELECT * FROM orders WHERE store_id=? AND external_key=?", [$sid, $o->externalKey]);
         $structural = false;
+        // Excel ile aktarılmış (imp:) aynı numaralı sipariş varsa pazaryeri kaydı geçerlidir: aktarılan kayıt kaldırılır (çift sayım yok, V0.8.2)
+        if (!str_starts_with($o->externalKey, 'imp:') && $this->source !== 'import')
+            foreach ($this->db->all("SELECT * FROM orders WHERE store_id=? AND order_number=? AND external_key LIKE 'imp:%'", [$sid, $o->orderNumber]) as $imp) {
+                Log::info('ingest_replaced_imported_order', ['store' => $sid, 'order' => (int)$imp['id']]);
+                $this->removeOrder($imp);
+            }
         $incomingIds = array_map(fn(NormalizedLine $l) => $l->externalLineId, $o->lines);
 
         // Hepsiburada: paket geldiğinde "O"+sipariş no kaydı yerini pakete bırakır (çift sayım yok)
