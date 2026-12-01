@@ -31,10 +31,11 @@ if [ -f "$SRC/SHA256SUMS" ]; then
   say "Paket bütünlüğü doğrulandı ($(wc -l < "$SRC/SHA256SUMS") dosya)"
 else echo "  ! SHA256SUMS yok (eski paket biçimi) — bütünlük kontrolü atlandı"; fi
 # ön kontroller: yeni kodun gereksinimleri, mevcut yapılandırmayla
+# (paket klasörü geçici olarak mevcut yapılandırma ve storage'a bağlanır, sonra eski hâline döner — paket yeniden kullanılabilir kalır)
 cp "$DST/config/config.php" "$SRC/config/config.php"; chmod 600 "$SRC/config/config.php"
-mkdir -p "$SRC/storage"; rm -rf "$SRC/storage"; ln -s "$DST/storage" "$SRC/storage"
+[ -e "$SRC/storage.pkg" ] || mv "$SRC/storage" "$SRC/storage.pkg"; ln -sfn "$DST/storage" "$SRC/storage"
 PRE=0; "$PHP" "$SRC/bin/doctor.php" --preflight > /tmp/p360-preflight.$$ 2>&1 || PRE=$?
-rm -f "$SRC/config/config.php" "$SRC/storage"; mkdir -p "$SRC/storage"
+rm -f "$SRC/config/config.php" "$SRC/storage"; mv "$SRC/storage.pkg" "$SRC/storage"
 if [ "$PRE" -ge 2 ]; then cat /tmp/p360-preflight.$$; rm -f /tmp/p360-preflight.$$; die "Ön kontrolde KRİTİK sorun var; hiçbir şey değiştirilmedi."; fi
 rm -f /tmp/p360-preflight.$$; say "Ön kontroller tamam (PHP, eklentiler, veritabanı, disk)"
 

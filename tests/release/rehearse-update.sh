@@ -18,7 +18,7 @@ php "$R/staging/bin/migrate.php" >/dev/null
 pkill -f "php -S 127.0.0.1:$PORT" 2>/dev/null || true; (nohup php -S 127.0.0.1:$PORT -t "$R/staging/public" "$R/staging/public/index.php" >/dev/null 2>&1 &); sleep 1
 J="$R/jar"; rm -f "$J"
 T=$(curl -s -c "$J" -b "$J" http://127.0.0.1:$PORT/api/v1/auth/csrf | python3 -c "import sys,json;print(json.load(sys.stdin)['csrf'])")
-curl -s -c "$J" -b "$J" -H "content-type: application/json" -H "x-csrf-token: $T" -d '{"name":"T","email":"t@test.test","password":"GucluSifre123","company_name":"T","accept_terms":true}' http://127.0.0.1:$PORT/api/v1/auth/register >/dev/null
+curl -s -c "$J" -b "$J" -H "content-type: application/json" -H "x-csrf-token: $T" -d '{"name":"Tatbikat Kullanıcı","email":"tatbikat@test.test","password":"GucluSifre123","company_name":"Tatbikat Firma","accept_terms":true}' http://127.0.0.1:$PORT/api/v1/auth/register >/dev/null
 q "INSERT INTO p360r_t_1.products (sku, barcode, name, created_at, updated_at) VALUES ('ONCE','ONCE','önce',NOW(),NOW())"
 OLD=$(cat "$R/staging/VERSION"); echo "Eski sürüm kuruldu: $OLD"
 (cd "$R/pkg" && unzip -o -q "$NEWZ"); NEWD=$(ls -d "$R"/pkg/profit360-*); NEW=$(cat "$NEWD/VERSION")

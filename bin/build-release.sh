@@ -26,7 +26,7 @@ MIG=$(cd "$OUT" && ls src/Modules/*/migrations/*/*.sql | sed 's#src/Modules/##; 
 printf '{"version":"%s","commit":"%s","built_at":"%s","php_min":"8.1","migrations":"%s"}\n' "$VER" "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MIG" > "$OUT/MANIFEST.json"
 # suPHP uyumlu izinler (grup/diğerleri yazamaz)
 find "$OUT" -type d -exec chmod 755 {} +; find "$OUT" -type f -exec chmod 644 {} +; chmod 755 "$OUT/bin/build-release.sh"
-(cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+(cd "$OUT" && find . -type f ! -name SHA256SUMS ! -path './storage/*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 (cd dist && zip -qr "profit360-$VER.zip" "profit360-$VER")
 (cd dist && sha256sum "profit360-$VER.zip" > "profit360-$VER.zip.sha256")
 rm -rf "$OUT"
