@@ -12,10 +12,13 @@ Fazlar takvimle değil **kabul kriterleriyle** yönetilir. Trendyol odaklı tica
 | **V0.9.0 Release Candidate** | Staging kurulumu, HİKWO gerçek veri pilotu, güvenlik ve performans testleri, yedek/geri yükleme testi | TİCARİ YAYIN KABUL KRİTERLERİ'nin hepsi (PROJECT_STATUS) |
 | **V1.0.0 Commercial Release** | Canlıya geçiş | Kabul raporu imzalı |
 
+## KOBIFIX360 bağlantısı — zorunlu gereksinim
+- **Ürün maliyetleri KOBIFIX360'tan otomatik gelmeli** (ilk tam aktarım + değişince otomatik; barkod/SKU eşleştirme; elle girilen maliyetle çakışma kuralı). Ayrıntı ve kabul kriteri: `docs/INTEGRATION_KOBIFIX360.md` §7.1. PROFIT360 alıcı ucu hazır; KOBIFIX360 tarafı açık onayla yapılacak.
+
 ## Sonraki sürümler (MVP dışı)
 - **1.1**: Amazon Türkiye, n11 adaptörleri; pazaryerine otomatik fiyat gönderme (fiyatlandırma motorundan); iyzico tekrarlayan ödeme (doğrulandıktan sonra)
 - **1.2**: Pazarama, ÇiçekSepeti, ikas, IdeaSoft, Ticimax; reklam API entegrasyonları (Trendyol reklam, Google/Meta)
 - **1.3**: WooCommerce, Shopify, Amazon Global; çoklu para birimi (kur farkı)
 - **1.4**: PROFIT AI — `alerts.source = 'ai'` genişleme noktası üzerinden öneriler, doğal dil soru-cevap (deterministik kurallar korunur)
-- **1.5**: KOBIFIX360 çift yönlü olay akışı (stok/maliyet otomatik), mobil uygulama, çoklu dil (EN)
+- **1.5**: KOBIFIX360 çift yönlü olay akışı (stok; maliyet aktarımı yukarıdaki zorunlu gereksinimle daha önce), mobil uygulama, çoklu dil (EN)
 - cPanel UAPI ile veritabanı oluşturma (paylaşımlı hosting için; KOBIFIX360 `platform.php` provisioning'i örnek alınarak)

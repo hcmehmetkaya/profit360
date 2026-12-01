@@ -40,3 +40,7 @@
 5. Hukuki inceleme (`docs/LEGAL_REVIEW.md`, 30 madde).
 6. Yük testi (BUSINESS ölçeği), `composer audit`, `npm audit`, harici sızma testi.
 7. Bilinen hatalar: docs/releases/v0.5.0.md.
+
+
+## Not (02.12.2026) — KOBIFIX360 maliyet aktarımı
+- Kullanıcı kararı: PROFIT360 KOBIFIX360'a bağlandığında **ürün maliyetleri otomatik çekilecek**. PROFIT360 alıcı ucu (`/api/integration/v1/costs`) hazır; KOBIFIX360 tarafı (ilk tam aktarım, değişince gönderim, eşleştirme) yapılacak. Ayrıntı: `docs/INTEGRATION_KOBIFIX360.md` §7.1. Açık sorular: esas maliyet türü (son alış / ağırlıklı ortalama / reçete), geçmişe dönük aktarım.

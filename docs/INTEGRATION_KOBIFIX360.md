@@ -115,6 +115,26 @@ KOBIFIX360 mevcut yapısıyla (PHP, `lib.php`, `setting()`/`secret_get()`, `plat
 5. **Kârlılık kartı**: KOBIFIX360 ana sayfasında `GET /profit/summary` (son 30 gün) — 15 dk önbellek; `margin_pct` null ise "Eksik veri" gösterimi.
 6. **İleride (v1.x)**: PROFIT360 → KOBIFIX360 webhook'u (`cost.changed.v1`, `store.limit_reached.v1`) aynı HMAC şemasıyla ters yönde; KOBIFIX360'ta `p360_bildirim.php` uç noktası.
 
+## 7.1 ZORUNLU GEREKSİNİM — Ürün maliyetlerinin otomatik aktarılması (kullanıcı kararı, 02.12.2026)
+PROFIT360 bir firmada KOBIFIX360'a bağlandığında ürün maliyetleri **elle girilmeden, KOBIFIX360'tan otomatik** gelmelidir.
+Gerekçe: HİKWO pilotunda 160 ürünün maliyeti eksik olduğu için satışların %38,8'i kâr hesabına girmedi; maliyet girişi en büyük kurulum engeli.
+
+**PROFIT360 tarafı (hazır):** `POST /api/integration/v1/costs` (HMAC, ≤500 kayıt/istek), maliyet kaynağı `kobifix`, maliyet sürümleri geçmişe dönük değişmez; tarihli sürüm geldiğinde ilgili siparişler yeniden hesaplanır.
+
+**Yapılacaklar:**
+1. KOBIFIX360'ta bağlantı kurulduğunda **ilk tam aktarım**: tüm aktif stok kartlarının güncel maliyeti (`valid_from` = KOBIFIX360'taki maliyet tarihi; yoksa bağlantı tarihi).
+2. **Sürekli aktarım**: alış faturası, üretim reçetesi ya da maliyet kartı değişince yalnız değişen ürünler (outbox + cron, §7.4).
+3. **Eşleştirme**: barkod → stok kodu (SKU) → `kobifix_product_id`. Eşleşmeyenler PROFIT360'ta "KOBIFIX360'tan gelen eşleşmemiş maliyetler" listesinde gösterilir; sessizce atılmaz.
+4. **Çakışma kuralı**: PROFIT360'ta elle girilmiş maliyet varsa üzerine yazılmaz; KOBIFIX360 maliyeti yeni sürüm olarak eklenir ve farkı uyarı olarak gösterilir (hangisinin geçerli olacağı firma ayarı: "KOBIFIX360 maliyeti esas alınsın" varsayılan açık).
+5. **Maliyet bileşenleri**: alış (KDV hariç), varsa ek maliyetler (nakliye, gümrük, ambalaj) ayrı alanlarda; KDV dahil gönderilmez.
+6. **Kabul kriteri**: bağlantıdan sonra eşleşen tüm ürünlerde maliyet sürümü oluşur, "Eksik maliyet" sayısı yalnız eşleşmeyen ürünlerle sınırlı kalır; KOBIFIX360'ta maliyet değişikliği en geç 15 dk içinde PROFIT360'ta görünür ve ilgili siparişler yeniden hesaplanır.
+
+**Karar bekleyenler (firma / KOBIFIX360 sahibi):**
+- Hangi maliyet esas alınacak: son alış fiyatı mı, ağırlıklı ortalama mı, reçete maliyeti mi?
+- Geçmiş siparişler için geriye dönük maliyet aktarılacak mı (KOBIFIX360'ta tarihli alış faturaları varsa)?
+
+**Önemli:** KOBIFIX360 canlı sistemindeki değişiklikler ancak **açık onay** ve depo/yazma erişimi verildikten sonra yapılır; bu ortamdan KOBIFIX360'a dokunulmadı.
+
 ## 8. Güvenlik özeti
 - Sır PROFIT360'ta `Crypto::encrypt` (XSalsa20-Poly1305, `app_key`'den türetilmiş amaç anahtarı) ile saklanır; listede asla gösterilmez.
 - Zaman penceresi + nonce tablosu (`integration_nonces`) tekrar saldırısını engeller; nonce yalnız imza doğrulandıktan sonra kaydedilir.
