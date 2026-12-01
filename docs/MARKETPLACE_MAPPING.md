@@ -82,3 +82,10 @@ hatalarında 4 deneme, üstel bekleme (1,2 sn → …, `Retry-After`'a uyar), ma
 16. **HB ödeme**: ödeme (payout) referansı içeren bir alan var mı; yoksa payouts yalnız PAYMENT olarak sınıflanan hareketlerden oluşur.
 17. **HB finans pencere filtresi** sipariş tarihine göre: geç ödenen siparişler için 14/60 günlük geri tarama yeterli mi.
 18. Hepsiburada açık listede görünüp sonra kaybolan "O" kayıtlar (paketlenmeden iptal) yalnız iptal listesiyle kapanıyor — KOBIFIX bunları siliyordu; gerçek veride kalıntı kalıp kalmadığı kontrol edilmeli.
+
+
+## Trendyol "Ürün Komisyon Tarifeleri" Excel'i (HİKWO, 01.12.2026 dışa aktarımı ile doğrulandı)
+- Sayfa: `KomisyonTarifeleriÜrünleri`, 38 sütun. Aralıklar: `1.Fiyat Alt Limit` (1. aralık: bu ve üstü), `2.Fiyat Üst/Alt`, `3.Fiyat Üst/Alt`, `4.Fiyat Üst Limiti` (4. aralık: bu ve altı).
+- Dönem blokları: `Tarih aralığı (3 Gün)` ve `Tarih aralığı (4 Gün)`, her birinin ardından 4 × `N.KOMİSYON` (başlıklar tekrar ettiği için konumla okunur). Boş blok = o dönem yok.
+- `KOMİSYONA ESAS FİYAT` = `Müşterinin Gördüğü Güncel Fiyat` (TSF − sepette indirim vb.); aralık sınırları bu fiyat içindir. `GÜNCEL TSF` satıcının girdiği satış fiyatı.
+- Satıcının dolduracağı sütunlar (`YENİ TSF (FİYAT GÜNCELLE)`, `Tarife Seçimi`) dışa aktarımda boş; geri yükleme biçimi doğrulanmadığı için Profit360 bu dosyayı üretmez.

@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## [0.7.0] — 2026-12-01 · Promosyon kârlılığı: Ürün Komisyon Tarifesi
+- **Yeni ekran: Promosyon Kârlılığı** (Finans menüsü). Trendyol "Promosyon & Fiyat → Ürün Komisyon Tarifeleri" Excel'i yüklenir; her ürünün 4 fiyat aralığında (komisyona esas fiyat + komisyon oranı) gerçek birim kâr ve marj hesaplanır: KDV hariç satış − komisyon − kargo (fiyata göre barem aralığı + ürünün paket desisi; gerçek faturalardan, yoksa tarifeden, yoksa kuraldan) − hizmet bedeli − ambalaj − ürün maliyeti.
+- Mevcut aralık, birim kârı en yüksek aralık, hedef marjın altındaki seçenekler ve yaklaşık girilecek TSF (mevcut promosyon oranıyla) gösterilir. Maliyeti eksik ya da eşleşmeyen üründe kâr gösterilmez.
+- Dosya yapısı HİKWO'nun 01.12.2026 dışa aktarımıyla doğrulandı (38 sütun; 3 ve 4 günlük dönem blokları). Yalnız analiz: Trendyol'a hiçbir şey gönderilmez.
+- Veritabanı: Promotions/001 (`promo_imports`, `promo_tariff_items`).
+
 ## [0.6.1] — 2026-12-01 · Şelale oranları
 - Desi kontrolü: siparişteki desinin paket hacim desisi olduğu (HİKWO çok adetli siparişlerinde sipariş desisi = fatura desisi) ve kargonun hacim/ağırlıktan büyük olanı faturaladığı notu eklendi.
 - "Satıştan kâra" şelalesinde maliyeti eksik sipariş varken gider ve kâr adımlarının oranı toplam satışa değil **hesaplanan net satışa** göre gösterilir (HİKWO: kâr "satışın %2,9" görünüyordu; doğru marj %6,4).

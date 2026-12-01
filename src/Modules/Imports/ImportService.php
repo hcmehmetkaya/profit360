@@ -97,7 +97,7 @@ final class ImportService
     }
 
     /** İçerik koklama: uzantı ile içerik uyuşmalı; makrolu/bozuk/zip bombası dosyalar reddedilir. */
-    private static function sniff(string $path, string $ext): void
+    public static function sniff(string $path, string $ext): void
     {
         $head = (string)file_get_contents($path, false, null, 0, 65536);
         $bad = fn() => HttpError::validation(['file' => 'Dosya içeriği uzantısıyla uyuşmuyor ya da desteklenmiyor. Excel (.xlsx) ya da CSV yükleyin.']);

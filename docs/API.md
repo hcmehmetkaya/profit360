@@ -190,3 +190,10 @@ CLI: `php bin/create-superadmin.php <e-posta> "<Ad>" [şifre]` (super admin = `u
 Anahtar yönetimi (firma sahibi, oturumlu): `GET/POST /api/v1/integration/keys`, `POST /api/v1/integration/keys/{id}/rotate`, `DELETE /api/v1/integration/keys/{id}`.
 İmzalı uçlar: `GET /ping`, `POST /sso`, `GET /sso/consume?ticket=` (tarayıcı), `POST /products|/costs|/orders` (≤500 öğe), `GET /schema/{kind}`, `GET /profit/summary`.
 Bkz. `docs/INTEGRATION_KOBIFIX360.md`.
+
+
+## Promosyon kârlılığı (izin `pricing.use`, özellik `pricing`)
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| POST | /promotions/commission-tariff/import | multipart `file` (Trendyol Ürün Komisyon Tarifeleri .xlsx), isteğe bağlı `store_id` (tek Trendyol mağazasında otomatik). Yanıt: `import_id, rows, matched, warnings` |
+| GET | /promotions/commission-tariff | son yüklemenin analizi (`store_id`, `import_id` isteğe bağlı): ürün başına dönemler → 4 aralık seçeneği (fiyat, komisyon, kâr dökümü, `best`, `is_current`, `below_target`) |
