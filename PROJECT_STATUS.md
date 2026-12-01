@@ -1,6 +1,8 @@
 # PROFIT360 — Proje durumu
 
-**Güncelleme:** 2026-11-30 · **Sürüm:** 0.5.0 (ticari MVP adayı) · **Sonraki:** V0.9.0 Release Candidate
+**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.0-staging · **Staging'de teyitli:** 0.6.0 · **Sonraki:** V0.9.0 Release Candidate
+
+> Güncel özet rapor: `docs/reports/PROFIT360_Proje_Raporu_2026-12-02.pdf` (sürüm geçmişi, HİKWO bulguları, kabul durumu, sonraki aşama).
 
 ## Oturum kesilirse buradan devam
 1. `cd /home/user/profit360 && git log --oneline | head` — tüm iş akışları `main`'e birleştirildi.
@@ -14,12 +16,12 @@
 |---|---|---|
 | Kullanıcı kayıt olabiliyor | ✅ | SecurityTest, e2e |
 | Firma oluşturabiliyor | ✅ | ayrı DB + deneme |
-| En az bir pazaryerini **gerçek API** üzerinden bağlayabiliyor | ⚠️ kod hazır, **gerçek bağlantı yapılmadı** | HİKWO Trendyol anahtarıyla staging'de doğrulanmalı |
-| Gerçek siparişlerini aktarabiliyor | ⚠️ fixture ile test edildi | aynı |
+| En az bir pazaryerini **gerçek API** üzerinden bağlayabiliyor | ✅ | HİKWO Trendyol, staging.profit360.app |
+| Gerçek siparişlerini aktarabiliyor | ✅ | HİKWO siparişleri, finans hareketleri, kargo faturaları |
 | Ürün maliyetlerini girebiliyor | ✅ | manuel, toplu, Excel, tarihsel |
-| Sipariş kârlılığını hesaplayabiliyor | ✅ (motor) / ⚠️ (gerçek veri) | elle hesaplanmış testler; gerçek siparişte ≥30 örnek doğrulama bekliyor |
+| Sipariş kârlılığını hesaplayabiliyor | ✅ (motor) / ◐ (gerçek veri) | 11867290381 vb. Trendyol paneliyle birebir; ≥30 siparişlik resmî örnekleme bekliyor |
 | Ürün kârlılığını görüntüleyebiliyor | ✅ | rapor + ürün ekranı |
-| Finansal rapor alabiliyor | ✅ | 20 rapor, CSV/XLSX/PDF |
+| Finansal rapor alabiliyor | ✅ | 21 rapor, CSV/XLSX/PDF |
 | Abonelik satın alabiliyor / doğrulanmış manuel ödemeyle aktive | ✅ manuel / ⚠️ PayTR | PayTR sandbox ödemesi bekliyor |
 | Paket limitleri uygulanıyor | ✅ | backend testleri (402) |
 | Super Admin ile müşteriler yönetilebiliyor | ✅ | AdminTest |
