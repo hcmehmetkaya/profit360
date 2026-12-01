@@ -1,5 +1,8 @@
 # Değişiklik günlüğü
 
+## [0.5.13] — 2026-12-01 · Kargo tahmini: en sık gerçek tutar
+- Faturası gelmemiş siparişte kargo tahmini aynı kargo firması + aynı barem aralığı + **aynı desi** gönderilerin son 90 gün gerçek faturalarında **en sık görülen** tutardır (yoksa yalnız aynı barem aralığı). 0.5.12 ortalama alıyor ve desileri karıştırıyordu: HİKWO 200–349,99 TL / 5 desi PTT'de 150 gönderinin çoğu 90,49 (barem), bir kısmı 132,73 (tam tarife); 10–20 desi gönderiler ortalamayı 115,93'e çıkarıyordu. Sipariş 11867290381 için Trendyol 90,49.
+
 ## [0.5.12] — 2026-12-01 · Faturası gelmemiş siparişte kargo tahmini (desi + barem)
 - Kargo faturası henüz kesilmemiş Trendyol siparişinde sabit kural (ör. 75 TL) yerine sırasıyla: (1) KDV hariç paket tutarı 350 TL altındaysa **aynı barem aralığındaki**, üstündeyse **aynı desideki** aynı kargo firmasıyla gönderilmiş paketlerin son 90 gün gerçek kargo ortalaması (≥5 örnek); (2) aynı ürün + adet ortalaması; (3) Trendyol tarifesi + %20 KDV; (4) mağaza kuralı. Fatura gelince her zaman gerçek tutar geçerlidir. Tahminin kaynağı hesap izinde yazar.
 - Sipariş desisi (`cargoDeci`) ve kargo faturası kalem desisi kaydedilir; mevcut kayıtlar ham veriden doldurulur (migration Stores/002).

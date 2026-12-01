@@ -72,6 +72,8 @@ final class CargoInvoiceTest extends ApiTestCase
             };
             // geçmiş: 200–349,99 barem aralığında, farklı desilerde 5 gönderi — gerçek kargo 90,49 (desi fark etmez)
             foreach ([1, 3, 5, 8, 2] as $i => $d) $order(25030, $d, "2026-11-0" . ($i + 1) . " 10:00:00", 9049, "HB$i");
+            // aynı aralık + 5 desi: çoğu barem (90,49), bir kısmı tam tarife (132,73) → ortalama değil en sık tutar
+            foreach ([9049, 9049, 9049, 13273, 13273] as $i => $amt) $order(25030, 5, "2026-11-2" . $i . " 10:00:00", $amt, "HM$i");
             // geçmiş: barem dışı (600 TL), 5 desi — gerçek kargo 150,00
             for ($i = 0; $i < 5; $i++) $order(60000, 5, "2026-11-1" . $i . " 10:00:00", 15000, "HD$i");
             $a = $order(25030, 5, '2026-11-28 10:00:00', null, 'YA');   // barem 2 → aralık ortalaması
@@ -85,7 +87,7 @@ final class CargoInvoiceTest extends ApiTestCase
                 $got[] = [(int)$p['shipping'], $p['trace']];
             }
             $this->assertSame(7541, $got[0][0]);                       // 90,49 / 1,2
-            $this->assertStringContainsString('barem aralığındaki', $got[0][1]);
+            $this->assertStringContainsString('200–349,99 TL barem aralığı, 5 desi', $got[0][1]);
             $this->assertSame(12500, $got[1][0]);                      // 150,00 / 1,2
             $this->assertStringContainsString('5 desi', $got[1][1]);
             $this->assertSame(12917, $got[2][0]);
