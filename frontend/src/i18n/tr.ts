@@ -156,6 +156,13 @@ export const tr = {
       operating_profit: 'Katkı kârından genel giderler (kira, maaş, yazılım…) düşüldükten sonra kalan tutar.',
       margin_pct: 'Katkı kârının net satışa oranı.',
     } as Record<string, string>,
+    coverage: {
+      title: 'Veri kapsamı: satışlarınızın %{p} kadarı kâr hesabında', warning: 'Bazı satışların kârı hesaplanamıyor; toplam kâr bunları içermez.',
+      critical: 'Gösterilen kâr eksik: satışların yalnız %{p} kadarı hesaba girebiliyor. Aşağıdaki adımları tamamlayın.',
+      total: 'Toplam net satış', calculable: 'Kâr hesabında', missingCost: 'Maliyeti eksik ({n} ürün)', unmatchedProduct: 'Ürün eşleşmesi yok', missingRule: 'Mağaza kuralı eksik',
+      orders: 'Siparişler', finalized: 'kesinleşmiş', estimated: 'tahmini', incomplete: 'eksik verili',
+      unmatched: 'Bu dönemde siparişi sistemde bulunamayan {n} finans hareketi var (toplam {a}). Çoğu, Trendyol sipariş servisinin ~30 gün geriye gitmesinden kaynaklanan eski siparişlerdir.',
+    },
     waterfall: {
       title: 'Satıştan kâra', subtitle: 'Seçilen dönemde satış tutarının adım adım kâra dönüşümü',
       sales: 'Satış (KDV dahil, indirim sonrası)', vat: 'Hesaplanan KDV', net: 'Net satış (KDV hariç)', incomplete: 'Maliyeti eksik siparişler (hesaba katılmadı)',

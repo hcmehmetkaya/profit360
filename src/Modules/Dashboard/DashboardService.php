@@ -61,6 +61,50 @@ final class DashboardService
         ];
     }
 
+    /**
+     * Veri kapsama (V0.8.2): satışın ne kadarının kâr hesabına girebildiği ve neden giremediği; sipariş durumları; eşleşmemiş finans hareketleri.
+     * Seviye: kapsama ≥ %90 iyi, %70–90 uyarı, < %70 kritik (eşleşmemiş satış hareketi varsa en az uyarı).
+     */
+    public static function coverage(Filters $f): array
+    {
+        $db = Database::tenant();
+        $p = [$f->from . ' 00:00:00', $f->to . ' 23:59:59'];
+        $st = $f->storeSql('store_id', $p);
+        $o = $db->one("SELECT COUNT(*) n, COALESCE(SUM(net_sales),0) ns, COALESCE(SUM(IF(status<>'INCOMPLETE', net_sales, 0)),0) cns,
+                SUM(status='ESTIMATED') est, SUM(status='FINALIZED') fin, SUM(status='RECONCILED') rec, SUM(status='INCOMPLETE') inc
+            FROM order_profit WHERE is_current=1 AND order_date BETWEEN ? AND ?$st", $p);
+        // eksik verili siparişlerin net satışı, nedene göre (sipariş birden çok nedene sahip olabilir; öncelik: ürün eşleşmesi > maliyet > kural)
+        $why = $db->one("SELECT
+                COALESCE(SUM(IF(missing LIKE '%product:%', net_sales, 0)),0) unmatched,
+                COALESCE(SUM(IF(missing NOT LIKE '%product:%' AND missing LIKE '%cost:%', net_sales, 0)),0) cost,
+                COALESCE(SUM(IF(missing NOT LIKE '%product:%' AND missing NOT LIKE '%cost:%', net_sales, 0)),0) other,
+                SUM(missing LIKE '%cost:%') cost_orders
+            FROM order_profit WHERE is_current=1 AND status='INCOMPLETE' AND order_date BETWEEN ? AND ?$st", $p);
+        $p2 = [$f->from . ' 00:00:00', $f->to . ' 23:59:59'];
+        $st2 = $f->storeSql('store_id', $p2);
+        $u = $db->one("SELECT COUNT(*) n, COALESCE(SUM(amount),0) a, COALESCE(SUM(IF(type='SALE', amount, 0)),0) sale FROM fin_transactions
+            WHERE order_id IS NULL AND order_number IS NOT NULL AND order_number<>'' AND type NOT IN ('PAYMENT','INFO') AND tx_date BETWEEN ? AND ?$st2", $p2);
+        $p3 = [$f->from . ' 00:00:00', $f->to . ' 23:59:59'];
+        $missingProducts = (int)$db->val("SELECT COUNT(DISTINCT product_id) FROM order_line_profit WHERE status='INCOMPLETE' AND product_cost IS NULL AND product_id IS NOT NULL AND order_date BETWEEN ? AND ?" . $f->storeSql('store_id', $p3), $p3);
+        $ns = (int)$o['ns']; $cns = (int)$o['cns'];
+        $cov = $ns > 0 ? Money::ratioBp($cns, $ns) : null;
+        $level = $cov === null ? 'none' : ($cov < 7000 ? 'critical' : ($cov < 9000 || (int)$u['sale'] !== 0 ? 'warning' : 'good'));
+        $actions = [];
+        if ((int)$why['cost'] > 0) $actions[] = ['key' => 'costs', 'label' => "Eksik maliyetleri tamamlayın ($missingProducts ürün)", 'url' => '/app/costs?tab=missing'];
+        if ((int)$why['unmatched'] > 0) $actions[] = ['key' => 'products', 'label' => 'Eşleşmeyen ürünleri eşleştirin', 'url' => '/app/products'];
+        if ((int)$why['other'] > 0) $actions[] = ['key' => 'rules', 'label' => 'Mağaza kurallarını (komisyon, kargo, hizmet bedeli) tanımlayın', 'url' => '/app/settings?tab=rules'];
+        if ((int)$u['n'] > 0) $actions[] = ['key' => 'unmatched', 'label' => 'Siparişi bulunamayan finans hareketleri: eski siparişleri Excel ile aktarın', 'url' => '/app/costs?tab=import'];
+        return [
+            'period' => ['from' => $f->from, 'to' => $f->to], 'level' => $level, 'coverage_pct' => $cov === null ? null : Money::bpToDecimal($cov),
+            'sales' => ['total' => Money::toDecimal($ns), 'calculable' => Money::toDecimal($cns), 'excluded' => Money::toDecimal($ns - $cns),
+                'missing_cost' => Money::toDecimal((int)$why['cost']), 'unmatched_product' => Money::toDecimal((int)$why['unmatched']), 'missing_rule' => Money::toDecimal((int)$why['other'])],
+            'orders' => ['total' => (int)$o['n'], 'finalized' => (int)$o['fin'] + (int)$o['rec'], 'reconciled' => (int)$o['rec'], 'estimated' => (int)$o['est'], 'incomplete' => (int)$o['inc']],
+            'missing_cost_products' => $missingProducts,
+            'unmatched_finance' => ['count' => (int)$u['n'], 'amount' => Money::toDecimal((int)$u['a']), 'sale_amount' => Money::toDecimal((int)$u['sale'])],
+            'actions' => $actions,
+        ];
+    }
+
     /** Dönem anahtarları (boş günler dahil) — grafikte boşluk olmaması için. */
     public static function periods(string $from, string $to, string $g): array
     {

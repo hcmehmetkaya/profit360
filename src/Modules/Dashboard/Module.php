@@ -30,6 +30,8 @@ final class Module extends BaseModule
         $r->get('/api/v1/dashboard/top-products', fn(Request $q) => DashboardService::topProducts(Filters::fromInput($q->query), (string)($q->query['type'] ?? 'profit'),
             (int)($q->query['limit'] ?? 10)), $o);
 
+        $r->get('/api/v1/dashboard/coverage', fn(Request $q) => DashboardService::coverage(Filters::fromInput($q->query)), $o);
+
         $r->get('/api/v1/dashboard/monthly', fn(Request $q) => DashboardService::monthly(Filters::fromInput($q->query)), $o);
 
         $r->get('/api/v1/dashboard/payout-calendar', function (Request $q) {

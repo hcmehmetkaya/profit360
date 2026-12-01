@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Database, FlaskConical, Info, Store, Upload, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Database, FlaskConical, Store, Upload, Zap } from 'lucide-react';
 import { api, asList, type Query } from '@/api/client';
 import { qk, useApi, useApiMutation } from '@/api/hooks';
 import type { Alert, BreakdownRow, DashboardActions, DashboardSummary, Kpis, Me, MonthlyRow, PayoutDay, TimeseriesPoint, TopProduct } from '@/api/types';
@@ -153,7 +153,7 @@ export default function Dashboard() {
                 delta={s.compare && <DeltaBadge cur={s.kpis[k] as string} prev={s.compare[k] as string} isPct={pct} inverse={inverse} />} />
             ))}
           </div>
-          <DataQuality s={s} />
+          <CoverageCard query={query} missingProducts={s.kpis.missing_cost_products ?? 0} />
         </>
       )}
 
@@ -208,16 +208,48 @@ export default function Dashboard() {
   );
 }
 
-function DataQuality({ s }: { s: DashboardSummary }) {
-  const dq = s.data_quality;
-  if (!dq) return null;
-  const ok = !dq.incomplete_orders && !dq.estimated_orders;
+type Coverage = { level: 'good' | 'warning' | 'critical' | 'none'; coverage_pct: string | null;
+  sales: { total: string; calculable: string; excluded: string; missing_cost: string; unmatched_product: string; missing_rule: string };
+  orders: { total: number; finalized: number; reconciled: number; estimated: number; incomplete: number }; missing_cost_products: number;
+  unmatched_finance: { count: number; amount: string; sale_amount: string }; actions: { key: string; label: string; url: string }[] };
+
+/** Veri kapsama: satışın ne kadarı kâr hesabına girebiliyor, geri kalanı neden giremiyor (V0.8.2). */
+function CoverageCard({ query }: { query: Query; missingProducts: number }) {
+  const w = t.dashboard.coverage;
+  const q = useApi<Coverage>(qk.dashboard.part('coverage', query), '/dashboard/coverage', query, { retry: false });
+  const c = q.data;
+  if (!c || c.level === 'none') return null;
+  const tot = Number(c.sales.total) || 1;
+  const seg = (v: string) => `${Math.max(0, (Number(v) / tot) * 100)}%`;
+  const tone = c.level === 'good' ? 'border-gain/25 bg-gain-soft/40' : c.level === 'warning' ? 'border-warn/30 bg-warn-soft/40' : 'border-loss/35 bg-loss-soft/40';
+  const head = c.level === 'good' ? 'text-gain' : c.level === 'warning' ? 'text-warn' : 'text-loss';
+  const pct = Number(c.coverage_pct).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
   return (
-    <div className={cx('mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-2.5 text-[13px]', ok ? 'border-gain/25 bg-gain-soft/50 text-gain' : 'border-info/25 bg-info-soft/60 text-info')} role="note">
-      {ok ? <CheckCircle2 className="h-4 w-4" /> : <Info className="h-4 w-4" />}
-      <span className="font-semibold">{t.dashboard.dataQuality}:</span>
-      <span className="text-ink/80 dark:text-ink/90">{dq.note || (ok ? t.dashboard.dataQualityOk : f(t.dashboard.dataQualityNote, { inc: fmt.int(dq.incomplete_orders), est: fmt.int(dq.estimated_orders) }))}</span>
-      {!!s.kpis.missing_cost_products && <Link to="/costs" className="ml-auto font-medium link">{t.dashboard.fixMissing} ({fmt.int(s.kpis.missing_cost_products)})</Link>}
+    <div className={cx('mt-3 rounded-xl border p-4', tone)} role="note">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {c.level === 'good' ? <CheckCircle2 className={cx('h-4 w-4', head)} /> : <AlertTriangle className={cx('h-4 w-4', head)} />}
+        <span className={cx('text-[13.5px] font-semibold', head)}>{f(w.title, { p: pct })}</span>
+        {c.level !== 'good' && <span className="text-[13px] text-ink/80">{c.level === 'critical' ? f(w.critical, { p: pct }) : w.warning}</span>}
+      </div>
+      <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-subtle" aria-hidden>
+        <span className="bg-gain" style={{ width: seg(c.sales.calculable) }} />
+        <span className="bg-warn" style={{ width: seg(c.sales.missing_cost) }} />
+        <span className="bg-loss/70" style={{ width: seg(c.sales.unmatched_product) }} />
+        <span className="bg-info/70" style={{ width: seg(c.sales.missing_rule) }} />
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px] sm:grid-cols-3 lg:grid-cols-6">
+        {([['total', w.total, c.sales.total, ''], ['calculable', w.calculable, c.sales.calculable, 'bg-gain'], ['missing_cost', f(w.missingCost, { n: fmt.int(c.missing_cost_products) }), c.sales.missing_cost, 'bg-warn'],
+          ['unmatched_product', w.unmatchedProduct, c.sales.unmatched_product, 'bg-loss/70'], ['missing_rule', w.missingRule, c.sales.missing_rule, 'bg-info/70']] as const).map(([k, label, v, dot]) => (
+          <div key={k}><dt className="flex items-center gap-1.5 text-muted">{dot && <span className={cx('h-2 w-2 rounded-full', dot)} />}{label}</dt><dd className="font-semibold tabular text-ink"><Money value={v} /></dd></div>
+        ))}
+        <div><dt className="text-muted">{w.orders}</dt><dd className="text-ink tabular"><span className="font-semibold">{fmt.int(c.orders.finalized)}</span> {w.finalized} · <span className="font-semibold">{fmt.int(c.orders.estimated)}</span> {w.estimated} · <span className="font-semibold">{fmt.int(c.orders.incomplete)}</span> {w.incomplete}</dd></div>
+      </dl>
+      {c.unmatched_finance.count > 0 && <p className="mt-2 text-[12.5px] text-ink/80">{f(w.unmatched, { n: fmt.int(c.unmatched_finance.count), a: fmt.money(c.unmatched_finance.amount) })}</p>}
+      {c.actions.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {c.actions.map((a) => <Link key={a.key} to={a.url.replace(/^\/app/, '')} className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-subtle">{a.label}<ArrowRight className="h-3 w-3" /></Link>)}
+        </div>
+      )}
     </div>
   );
 }
