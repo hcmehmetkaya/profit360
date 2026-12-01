@@ -24,6 +24,7 @@ final class AlertService
         'commission_changed' => 'Komisyon oranı değişti', 'shipping_increase' => 'Kargo maliyeti arttı', 'return_rate_high' => 'İade oranı yüksek',
         'payout_difference' => 'Hakediş ödeme farkı', 'store_disconnected' => 'Mağaza bağlantısı koptu', 'sync_failed' => 'Senkronizasyon başarısız',
         'subscription_expiring' => 'Abonelik sona eriyor',
+        'promo_tariff_expired' => 'Komisyon tarifesinin süresi doldu',
     ];
 
     private static function db(): Db { return Database::tenant(); }

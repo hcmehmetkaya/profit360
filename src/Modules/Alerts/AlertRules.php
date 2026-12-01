@@ -213,6 +213,22 @@ final class AlertRules
         return [$key];
     }
 
+    /** Mağazanın son yüklenen Trendyol komisyon tarifesinin dönemi bittiyse yenisini yükle uyarısı (Promosyon Kârlılığı ekranı eski tarifeyle karar verdirmesin). */
+    private function rulePromoTariffExpired(array $s): array
+    {
+        if (!$this->db()->val("SHOW TABLES LIKE 'promo_imports'")) return [];
+        $keys = []; $names = $this->storeNames(); $now = date('Y-m-d H:i:s');
+        foreach ($this->db()->all("SELECT i.* FROM promo_imports i JOIN (SELECT store_id, MAX(id) id FROM promo_imports WHERE kind='commission_tariff' GROUP BY store_id) l ON l.id=i.id
+            JOIN stores st ON st.id=i.store_id AND st.deleted_at IS NULL WHERE i.valid_until IS NOT NULL AND i.valid_until < ?", [$now]) as $i) {
+            $key = 'promo_tariff_expired:' . $i['store_id'] . ':' . $i['id'];
+            AlertService::raise('promo_tariff_expired', 'warning', ($names[(int)$i['store_id']] ?? 'Mağaza') . ': komisyon tarifesinin süresi doldu',
+                'Son yüklenen Ürün Komisyon Tarifesi ' . date('d.m.Y H:i', strtotime($i['valid_until'])) . ' tarihinde bitti. Trendyol\'dan güncel Excel\'i indirip Promosyon Kârlılığı ekranına yükleyin.',
+                $key, '/app/promotions', 'promo_import', (string)$i['id'], ['valid_until' => $i['valid_until']]);
+            $keys[] = $key;
+        }
+        return $keys;
+    }
+
     /** sync_failed: mağaza sonrasında başarıyla senkronize olduysa ya da silindiyse çözülür. */
     private function reconcileSyncFailed(): int
     {

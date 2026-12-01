@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.7.1] — 2026-12-01 · Tarife geçerlilik süresi ve uyarısı
+- Komisyon tarifesi Excel'indeki dönem metninden ("29 Kasım 08.00-3 Aralık 07.59") geçerlilik aralığı çıkarılır (yıl geçişi dahil). Promosyon Kârlılığı ekranında "Tarife geçerli: …" ya da süresi dolduysa uyarı bandı gösterilir.
+- **Yeni uyarı kuralı `promo_tariff_expired`:** mağazanın son yüklenen tarifesinin dönemi bitince "yenisini yükleyin" uyarısı (Bildirimler, Genel Bakış öncelikli aksiyonlar); yeni tarife yüklenince kendiliğinden çözülür. Uyarı ayarlarından kapatılabilir.
+- Veritabanı: Promotions/002 (`promo_imports.valid_from`, `valid_until`).
+
 ## [0.7.0] — 2026-12-01 · Promosyon kârlılığı: Ürün Komisyon Tarifesi
 - **Yeni ekran: Promosyon Kârlılığı** (Finans menüsü). Trendyol "Promosyon & Fiyat → Ürün Komisyon Tarifeleri" Excel'i yüklenir; her ürünün 4 fiyat aralığında (komisyona esas fiyat + komisyon oranı) gerçek birim kâr ve marj hesaplanır: KDV hariç satış − komisyon − kargo (fiyata göre barem aralığı + ürünün paket desisi; gerçek faturalardan, yoksa tarifeden, yoksa kuraldan) − hizmet bedeli − ambalaj − ürün maliyeti.
 - Mevcut aralık, birim kârı en yüksek aralık, hedef marjın altındaki seçenekler ve yaklaşık girilecek TSF (mevcut promosyon oranıyla) gösterilir. Maliyeti eksik ya da eşleşmeyen üründe kâr gösterilmez.

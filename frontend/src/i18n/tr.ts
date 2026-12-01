@@ -295,6 +295,7 @@ export const tr = {
     andAbove: '{v} ve üstü', andBelow: '{v} ve altı', commission: 'Komisyon', tsf: 'TSF', needCost: 'Kâr için ürün maliyeti girin.', needMatch: 'Barkod ürünlerinizle eşleşmedi.',
     profit: 'kâr', breakdown: 'Hesap', net: 'KDV hariç satış', shipping: 'Kargo', service: 'Hizmet', packaging: 'Ambalaj', cost: 'Maliyet', belowTarget: 'Hedef marjın altında',
     tariff: 'tarife', rule: 'kural',
+    validUntil: 'Tarife geçerli: {from} – {to}', expired: "Bu tarifenin süresi {d} tarihinde doldu. Trendyol'dan güncel Excel'i indirip yükleyin; aşağıdaki hesaplar eski tarifeye göredir.",
   },
   settlements: {
     title: 'Hakedişler', subtitle: 'Pazaryerinin size ödemesi gereken ile ödediğini karşılaştırın.',

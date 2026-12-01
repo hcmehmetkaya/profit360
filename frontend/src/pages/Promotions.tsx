@@ -16,7 +16,7 @@ type Opt = { n: number; min: string | null; max: string | null; commission_pct: 
 type Item = { id: number; product_id: number | null; name: string; barcode: string; model_code: string | null; category: string | null; stock: number | null; current_tsf: string | null;
   customer_price: string | null; current_commission_pct: string | null; promotions: string | null; cost_missing: boolean; unmatched: boolean; desi: number | null;
   tariffs: { label: string; days: number | null; current_tier: number | null; options: Opt[] }[] };
-type Result = { import: { id: number; file_name: string; created_at: string; rows: number; matched: number } | null; target_margin_pct?: string; cargo_provider?: string | null;
+type Result = { import: { id: number; file_name: string; created_at: string; rows: number; matched: number; valid_from: string | null; valid_until: string | null; expired: boolean } | null; target_margin_pct?: string; cargo_provider?: string | null;
   summary: { items: number; matched: number; missing_cost: number; better_option: number; below_target_now: number } | null; data: Item[]; notes?: string[] };
 
 const PAGE = 30;
@@ -58,6 +58,12 @@ export default function Promotions() {
           <div className="flex-1">
             <div className="flex items-center gap-2 text-[15px] font-semibold"><FileSpreadsheet className="h-4 w-4 text-accent" />{p.uploadTitle}</div>
             <p className="mt-1 text-[13px] text-muted">{p.uploadHelp}</p>
+            {d?.import?.valid_until && (
+              <p className={cx('mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium', d.import.expired ? 'bg-warn-soft text-warn' : 'bg-gain-soft text-gain')}>
+                {d.import.expired ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                {d.import.expired ? f(p.expired, { d: fmt.dateTime(d.import.valid_until) }) : f(p.validUntil, { from: fmt.dateTime(d.import.valid_from), to: fmt.dateTime(d.import.valid_until) })}
+              </p>
+            )}
             {d?.import && <p className="mt-2 text-xs text-faint">{f(p.lastImport, { file: d.import.file_name, date: fmt.dateTime(d.import.created_at), n: fmt.int(d.import.rows), m: fmt.int(d.import.matched) })}</p>}
             <FormError error={up.error} />
           </div>

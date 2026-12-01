@@ -6,6 +6,7 @@ namespace Profit360\Tests\Integration;
 use Profit360\Core\Db\Db;
 use Profit360\Core\Http\HttpError;
 use Profit360\Core\Spreadsheet;
+use Profit360\Modules\Alerts\AlertRules;
 use Profit360\Modules\Pricing\PricingEngine;
 use Profit360\Modules\Promotions\CommissionTariffService;
 
@@ -37,6 +38,14 @@ final class CommissionTariffTest extends ApiTestCase
         return $r;
     }
 
+    public function testPeriodLabelParsing(): void
+    {
+        $this->assertSame(['2026-11-29 08:00:00', '2026-12-03 07:59:59'], CommissionTariffService::period('29 Kasım 08.00-3 Aralık 07.59', '2026-12-01 22:00:00'));
+        $this->assertSame(['2026-12-30 08:00:00', '2027-01-02 07:59:59'], CommissionTariffService::period('30 Aralık 08.00-2 Ocak 07.59', '2026-12-29 10:00:00'));
+        $this->assertSame(['2025-12-30 08:00:00', '2026-01-02 07:59:59'], CommissionTariffService::period('30 Aralık 08.00-2 Ocak 07.59', '2026-01-01 10:00:00'));
+        $this->assertNull(CommissionTariffService::period('Süresiz'));
+    }
+
     public function testImportAndTierProfit(): void
     {
         $s = $this->browser();
@@ -56,6 +65,7 @@ final class CommissionTariffTest extends ApiTestCase
             $path = self::file([self::row('BAR-1', 'Taş Mix'), self::row('YOK-2', 'Eşleşmeyen')]);
             $r = CommissionTariffService::import(['tmp_name' => $path, 'name' => 'tarife.xlsx', 'error' => 0], null, null);   // tek Trendyol mağazası → otomatik
             $this->assertSame([2, 1], [$r['rows'], $r['matched']]);
+            $this->assertStringEndsWith('-12-03 07:59:59', (string)$r['valid_until']);
 
             $a = CommissionTariffService::analysis(null);
             $this->assertSame(['items' => 2, 'matched' => 1, 'missing_cost' => 0], array_intersect_key($a['summary'], array_flip(['items', 'matched', 'missing_cost'])));
@@ -76,6 +86,17 @@ final class CommissionTariffTest extends ApiTestCase
             $this->assertFalse($o[4]['best']);
             $this->assertTrue($a['data'][1]['unmatched']);
             $this->assertArrayNotHasKey('profit', array_column($a['data'][1]['tariffs'][0]['options'], null, 'n')[1]);   // maliyet yoksa kâr uydurulmaz
+
+            // dönem bitti → uyarı; yeni (geçerli) tarife yüklenince çözülür
+            $db->q("UPDATE promo_imports SET valid_until='2020-01-01 00:00:00'");
+            (new AlertRules())->evaluate();
+            $al = $db->one("SELECT * FROM alerts WHERE rule='promo_tariff_expired' AND status='open'");
+            $this->assertNotNull($al);
+            $this->assertSame('/app/promotions', $al['action_url']);
+            $this->assertTrue(CommissionTariffService::analysis(null)['import']['expired']);
+            $db->q("UPDATE promo_imports SET valid_until='2099-01-01 00:00:00'");
+            (new AlertRules())->evaluate();
+            $this->assertNull($db->one("SELECT * FROM alerts WHERE rule='promo_tariff_expired' AND status='open'"));
         });
     }
 }

@@ -34,6 +34,31 @@ final class CommissionTariffService
         return preg_replace('/\s+/', ' ', $s);
     }
 
+    private const MONTHS = ['ocak' => 1, 'subat' => 2, 'mart' => 3, 'nisan' => 4, 'mayis' => 5, 'haziran' => 6, 'temmuz' => 7, 'agustos' => 8, 'eylul' => 9, 'ekim' => 10, 'kasim' => 11, 'aralik' => 12];
+
+    /**
+     * "29 Kasım 08.00-3 Aralık 07.59" → [başlangıç, bitiş] (Y-m-d H:i:s). Yıl metinde yok: dosyanın yüklendiği tarihe en yakın yıl seçilir,
+     * bitiş başlangıçtan önceyse (Aralık → Ocak) bir sonraki yıl. Tanınmazsa null.
+     * @return ?array{0:string,1:string}
+     */
+    public static function period(string $label, ?string $ref = null): ?array
+    {
+        $n = self::norm($label);
+        if (!preg_match('/(\d{1,2})\s+([a-z]+)\s+(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})\s+([a-z]+)\s+(\d{1,2})[.:](\d{2})/', $n, $m)) return null;
+        $m1 = self::MONTHS[$m[2]] ?? null; $m2 = self::MONTHS[$m[6]] ?? null;
+        if (!$m1 || !$m2) return null;
+        $refTs = strtotime($ref ?? date('Y-m-d H:i:s')); $y = (int)date('Y', $refTs);
+        $best = null;
+        foreach ([$y - 1, $y, $y + 1] as $yy) {   // başlangıcı referansa en yakın yıl
+            $st = mktime((int)$m[3], (int)$m[4], 0, $m1, (int)$m[1], $yy);
+            if ($best === null || abs($st - $refTs) < abs($best - $refTs)) $best = $st;
+        }
+        $sy = (int)date('Y', $best);
+        $end = mktime((int)$m[7], (int)$m[8], 59, $m2, (int)$m[5], $sy);
+        if ($end < $best) $end = mktime((int)$m[7], (int)$m[8], 59, $m2, (int)$m[5], $sy + 1);
+        return [date('Y-m-d H:i:s', $best), date('Y-m-d H:i:s', $end)];
+    }
+
     /** Dosyayı ayrıştırır (saf). @return array{items: array, warnings: string[]} */
     public static function parse(array $rows): array
     {
@@ -90,9 +115,14 @@ final class CommissionTariffService
         try { $rows = Spreadsheet::read($tmp, 'xlsx', 20000); } catch (\RuntimeException $e) { throw HttpError::validation(['file' => $e->getMessage()]); }
         $parsed = self::parse($rows);
         $now = date('Y-m-d H:i:s');
-        $res = $db->tx(function (Db $db) use ($parsed, $sid, $name, $userId, $now) {
+        // geçerlilik: tüm dönemlerin en erken başlangıcı ve en geç bitişi
+        $from = null; $until = null;
+        foreach ($parsed['items'] as $it) foreach ($it['tariffs'] as $t) if ($p = self::period($t['label'], $now)) {
+            $from = $from === null || $p[0] < $from ? $p[0] : $from; $until = $until === null || $p[1] > $until ? $p[1] : $until;
+        }
+        $res = $db->tx(function (Db $db) use ($parsed, $sid, $name, $userId, $now, $from, $until) {
             $iid = $db->insert('promo_imports', ['store_id' => $sid, 'kind' => 'commission_tariff', 'file_name' => mb_substr($name, 0, 255), 'rows_total' => count($parsed['items']),
-                'created_by' => $userId, 'created_at' => $now]);
+                'valid_from' => $from, 'valid_until' => $until, 'created_by' => $userId, 'created_at' => $now]);
             $matched = 0;
             foreach ($parsed['items'] as $it) {
                 $pid = self::matchProduct($db, $sid, $it);
@@ -103,7 +133,7 @@ final class CommissionTariffService
                     'tariffs' => json_encode($it['tariffs'], JSON_UNESCAPED_UNICODE), 'created_at' => $now]);
             }
             $db->q("UPDATE promo_imports SET rows_matched=? WHERE id=?", [$matched, $iid]);
-            return ['import_id' => $iid, 'rows' => count($parsed['items']), 'matched' => $matched];
+            return ['import_id' => $iid, 'rows' => count($parsed['items']), 'matched' => $matched, 'valid_until' => $until];
         });
         Audit::log('promotions.commission_tariff.imported', "store:$sid", $res);
         return $res + ['warnings' => array_slice($parsed['warnings'], 0, 20)];
@@ -205,7 +235,9 @@ final class CommissionTariffService
                 'promotions' => $it['promotions'], 'cost_missing' => $pid !== null && $cost === null, 'unmatched' => $pid === null, 'desi' => $d, 'tariffs' => $sets];
         }
         return [
-            'import' => ['id' => (int)$imp['id'], 'store_id' => $sid, 'file_name' => $imp['file_name'], 'created_at' => $imp['created_at'], 'rows' => (int)$imp['rows_total'], 'matched' => (int)$imp['rows_matched']],
+            'import' => ['id' => (int)$imp['id'], 'store_id' => $sid, 'file_name' => $imp['file_name'], 'created_at' => $imp['created_at'], 'rows' => (int)$imp['rows_total'], 'matched' => (int)$imp['rows_matched'],
+                'valid_from' => $imp['valid_from'] ?? null, 'valid_until' => $imp['valid_until'] ?? null,
+                'expired' => !empty($imp['valid_until']) && $imp['valid_until'] < date('Y-m-d H:i:s')],
             'target_margin_pct' => Money::bpToDecimal($target), 'cargo_provider' => $provider, 'summary' => $sum, 'data' => $out,
             'notes' => [
                 'Fiyatlar komisyona esas fiyattır (müşterinin gördüğü, KDV dahil). "Girilecek TSF" mevcut promosyon oranıyla yaklaşık hesaplanır.',

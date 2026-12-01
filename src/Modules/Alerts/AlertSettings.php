@@ -29,7 +29,7 @@ final class AlertSettings
     ];
 
     public const RULES = ['loss_product', 'missing_cost', 'margin_below_target', 'commission_changed', 'shipping_increase', 'return_rate_high',
-        'payout_difference', 'store_disconnected', 'sync_failed', 'subscription_expiring'];
+        'payout_difference', 'store_disconnected', 'sync_failed', 'subscription_expiring', 'promo_tariff_expired'];
 
     public static function defaults(): array
     {
