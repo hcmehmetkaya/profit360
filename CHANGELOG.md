@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.8.1.1] — 2026-12-02 · Buybox: kendi fiyatınız müşterinin gördüğü fiyat (finansal düzeltme)
+- **Düzeltme:** Buybox ekranında kendi fiyatınızdaki kâr TSF (ör. 399) üzerinden hesaplanıyordu; Trendyol `buyboxPrice` ise müşterinin gördüğü fiyattır (HİKWO staging'de doğrulandı: 379,05 = 399 × %95 sepette indirim). Kâr olduğundan yüksek görünüyordu.
+- Kendi fiyatınız artık: buybox sizdeyse buybox fiyatı; değilse TSF × (yüklenen promosyon Excel'indeki müşteri fiyatı / TSF); o da yoksa TSF ("indirimler hariç" uyarısıyla). Sütun: "Sizin fiyatınız (müşterinin gördüğü)".
+- Gerçek API doğrulaması: 175 barkod, yanıt alanları `barcode, buyboxPrice, buyboxOrder, hasMultipleSeller` (2./3. fiyat alanları bu hesapta gelmiyor).
+
 ## [0.8.1] — 2026-12-02 · Staging stabilizasyonu (V1.0.0 sprint, Faz 1)
 - **Güvenli güncelleme (`bin/update.sh`)**: paket SHA256 bütünlüğü, ön kontrol, dosya tabanlı bakım modu (worker/cron dahil), **zorunlu yedek** (alınamazsa durur; önceden uyarıp devam ediyordu), kod arşivi, migration hatasında otomatik kod geri dönüşü, `last_update.json`.
 - **Geri dönüş (`rollback.sh`)**: yalnız kod / belirli arşiv / kod + veritabanı; araç `storage/releases/` altında saklanır (eski sürüme dönüldükten sonra da kullanılabilir). Veritabanı geri yüklemesi `--clean` ile sonraki sürümün tablolarını bırakmaz (tatbikatta bulunan hata: geride kalan tablolar yeniden güncellemeyi bozardı).

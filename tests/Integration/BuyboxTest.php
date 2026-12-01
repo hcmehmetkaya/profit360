@@ -31,7 +31,7 @@ final class BuyboxTest extends ApiTestCase
             $http = (new FakeHttpClient())->on('POST', '#/integration/product/sellers/1/products/buybox-information#', function (array $req) use (&$bodies) {
                 $b = json_decode((string)$req['body'], true)['barcodes']; $bodies[] = $b;
                 return ['buyboxInfo' => array_map(fn($c) => match ($c) {
-                    'B1' => ['barcode' => 'B1', 'buyboxOrder' => 1, 'buyboxPrice' => 400.0, 'hasMultipleSeller' => true],
+                    'B1' => ['barcode' => 'B1', 'buyboxOrder' => 1, 'buyboxPrice' => 380.0, 'hasMultipleSeller' => true],   // TSF 400 × %95 sepette indirim
                     'B2' => ['barcode' => 'B2', 'buyboxOrder' => 3, 'buyboxPrice' => 250.0, 'hasMultipleSeller' => true, 'secondBuyboxPrice' => 260.5],
                     default => ['barcode' => $c, 'buyboxOrder' => 1, 'buyboxPrice' => 400.0, 'hasMultipleSeller' => false],
                 }, $b)];
@@ -50,6 +50,15 @@ final class BuyboxTest extends ApiTestCase
             $this->assertNotNull($by['B2']['own']['profit']);
             $this->assertTrue((float)$by['B2']['at_buybox']['profit'] < (float)$by['B2']['own']['profit']);
             $this->assertSame('winning', $by['B1']['status']);
+            // kendi fiyatınız müşterinin gördüğü fiyattır: buybox sizdeyse buybox fiyatı (TSF 400 değil 380)
+            $this->assertSame(['380.00', 'buybox', '380.00'], [$by['B1']['own_price'], $by['B1']['own_price_basis'], $by['B1']['own']['price']]);
+            // buybox başkasında, promosyon oranı yok → TSF (uyarılı)
+            $this->assertSame(['400.00', 'list'], [$by['B2']['own_price'], $by['B2']['own_price_basis']]);
+            // promosyon Excel'inden oran (müşteri 237,50 / TSF 250 = %95) → 400 × %95 = 380
+            $iid = $db->insert('promo_imports', ['store_id' => $sid, 'kind' => 'commission_tariff', 'rows_total' => 1, 'created_at' => $now]);
+            $db->insert('promo_tariff_items', ['import_id' => $iid, 'barcode' => 'B2', 'customer_price' => 23750, 'current_tsf' => 25000, 'tariffs' => '[]', 'created_at' => $now]);
+            $b2 = array_column(BuyboxService::list($sid)['data'], null, 'barcode')['B2'];
+            $this->assertSame(['380.00', 'promo_ratio'], [$b2['own_price'], $b2['own_price_basis']]);
 
             $q = BuyboxService::quote($sid, 'B2', '249,90');
             $this->assertSame('249.90', $q['price']);

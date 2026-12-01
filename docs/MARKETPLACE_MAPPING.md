@@ -106,4 +106,5 @@ hatalarında 4 deneme, üstel bekleme (1,2 sn → …, `Retry-After`'a uyar), ma
 ## Trendyol Ürün Buybox Kontrol Servisi (resmî doküman: developers.trendyol.com "Ürün Buybox Kontrol Servisi")
 - `POST /integration/product/sellers/{sellerId}/products/buybox-information`, gövde `{"barcodes": [...]}` (en çok 10), dakikada 1000 istek.
 - Yanıt `buyboxInfo[]`: `barcode`, `buyboxOrder`, `buyboxPrice`, `hasMultipleSeller`. `secondBuyboxPrice` / `thirdBuyboxPrice` dokümanda yok, üçüncü taraf kaynaklara göre üretimde gelebiliyor → yalnız varsa kullanılır.
-- Gövde biçimi HİKWO hesabında `bin/probe-trendyol-buybox.php` ile doğrulanmalı.
+- **HİKWO hesabında doğrulandı (02.12.2026):** gövde `{"barcodes": [...]}` çalışıyor; 175 barkod; yanıt alanları yalnız `barcode, buyboxPrice, buyboxOrder, hasMultipleSeller`.
+- `buyboxPrice` = müşterinin gördüğü fiyat (sepette indirim düşülmüş): 379,05 = 399 × 0,95; 664,05 = 699 × 0,95. Kendi kârınız da müşterinin gördüğü fiyattan hesaplanmalı.

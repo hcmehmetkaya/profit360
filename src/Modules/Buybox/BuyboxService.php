@@ -94,6 +94,11 @@ final class BuyboxService
             LEFT JOIN product_listings pl ON pl.id=(SELECT MAX(id) FROM product_listings x WHERE x.store_id=b.store_id AND x.barcode=b.barcode)
             WHERE b.store_id=? ORDER BY (b.buybox_order IS NULL), b.has_multiple_seller DESC, b.buybox_order DESC, name", [$sid]);
         $pp = new PriceProfit($db, $sid);
+        // müşterinin gördüğü fiyat / TSF oranı (sepette indirim vb.): son yüklenen Trendyol promosyon Excel'lerinden
+        $ratio = [];
+        if ($db->val("SHOW TABLES LIKE 'promo_imports'"))
+            foreach ($db->all("SELECT i.barcode, i.customer_price, i.current_tsf FROM promo_tariff_items i JOIN (SELECT MAX(id) id FROM promo_imports WHERE store_id=? GROUP BY kind) l ON l.id=i.import_id
+                WHERE i.customer_price > 0 AND i.current_tsf > 0 ORDER BY i.import_id", [$sid]) as $x) $ratio[(string)$x['barcode']] = [(int)$x['customer_price'], (int)$x['current_tsf']];
         $pp->preloadDesi(array_values(array_filter(array_map(fn($r) => $r['product_id'] ? (int)$r['product_id'] : null, $rows))));
         $sum = ['total' => 0, 'winning' => 0, 'losing' => 0, 'single' => 0, 'competitive' => 0, 'losing_profitable' => 0];
         $out = []; $last = null;
@@ -106,19 +111,28 @@ final class BuyboxService
             $cost = $r['current_cost'] === null ? null : (int)$r['current_cost'];
             $vat = $r['vat_bp'] === null ? 2000 : (int)$r['vat_bp'];
             $pid = $r['product_id'] ? (int)$r['product_id'] : null;
-            $own = $r['list_price'] !== null ? $pp->evaluate($pid, $r['barcode'], (int)$r['list_price'], $cost, $vat) : null;
+            // Kendi satış fiyatınız MÜŞTERİNİN GÖRDÜĞÜ fiyattır (HİKWO'da doğrulandı: buyboxPrice 379,05 = TSF 399 × %95 sepette indirim).
+            // Buybox sizdeyse buybox fiyatı sizin fiyatınızdır; değilse TSF promosyon Excel'indeki oranla indirgenir; o da yoksa TSF (indirimler hariç, uyarılı).
+            [$ownPrice, $ownBasis] = match (true) {
+                $order === 1 && $r['buybox_price'] !== null => [(int)$r['buybox_price'], 'buybox'],
+                $r['list_price'] !== null && isset($ratio[$r['barcode']]) => [intdiv((int)$r['list_price'] * $ratio[$r['barcode']][0], $ratio[$r['barcode']][1]), 'promo_ratio'],
+                $r['list_price'] !== null => [(int)$r['list_price'], 'list'],
+                default => [null, null],
+            };
+            $own = $ownPrice !== null ? $pp->evaluate($pid, $r['barcode'], $ownPrice, $cost, $vat) : null;
             $bb = $r['buybox_price'] !== null ? $pp->evaluate($pid, $r['barcode'], (int)$r['buybox_price'], $cost, $vat) : null;
             if ($status === 'losing' && isset($bb['_p']) && $bb['_p'] > 0) $sum['losing_profitable']++;
             unset($own['_p'], $bb['_p']);
             $out[] = ['barcode' => $r['barcode'], 'product_id' => $pid, 'name' => $r['name'], 'sku' => $r['sku'], 'order' => $order, 'multiple_sellers' => $multi, 'status' => $status,
                 'list_price' => $r['list_price'] === null ? null : Money::toDecimal((int)$r['list_price']), 'buybox_price' => $r['buybox_price'] === null ? null : Money::toDecimal((int)$r['buybox_price']),
                 'second_price' => $r['second_price'] === null ? null : Money::toDecimal((int)$r['second_price']), 'third_price' => $r['third_price'] === null ? null : Money::toDecimal((int)$r['third_price']),
-                'own' => $own, 'at_buybox' => $bb, 'cost_missing' => $pid !== null && $cost === null, 'unmatched' => $pid === null, 'checked_at' => $r['checked_at']];
+                'own_price' => $ownPrice === null ? null : Money::toDecimal($ownPrice), 'own_price_basis' => $ownBasis, 'own' => $own, 'at_buybox' => $bb, 'cost_missing' => $pid !== null && $cost === null, 'unmatched' => $pid === null, 'checked_at' => $r['checked_at']];
         }
         $sum['win_rate_pct'] = $sum['competitive'] ? Money::bpToDecimal(Money::ratioBp($sum['winning'], $sum['competitive'])) : null;
         return ['store_id' => $sid, 'last_checked_at' => $last, 'target_margin_pct' => Money::bpToDecimal($pp->targetBp()), 'summary' => $sum, 'data' => $out,
             'notes' => ['Veri Trendyol Ürün Buybox Kontrol Servisi\'nden gelir (salt okunur): buybox sırası, buybox fiyatı ve birden fazla satıcı olup olmadığı. 3 saatte bir ve "Verileri güncelle" ile yenilenir.',
-                'Liste fiyatı: ürünün Trendyol\'daki satış fiyatınız (TSF). Kâr, o fiyatta ve buybox fiyatında tek adetlik sipariş için hesaplanır (komisyon tarifeniz, gerçek kargo, hizmet bedeli, ambalaj, maliyet).',
+                'Buybox fiyatı müşterinin gördüğü fiyattır (sepette indirim gibi promosyonlar düşülmüş). Bu yüzden kendi fiyatınız da müşterinin gördüğü fiyatla karşılaştırılır: buybox sizdeyse buybox fiyatı; değilse TSF, yüklediğiniz Trendyol promosyon Excel\'indeki indirim oranıyla; o da yoksa TSF (indirimler hariç — gerçek kâr daha düşük olabilir).',
+                'Kâr, tek adetlik sipariş için hesaplanır (komisyon tarifeniz, gerçek kargo, hizmet bedeli, ambalaj, maliyet).',
                 'Kazanma oranı: rakipli ürünlerde buybox\'ın sizde olduğu ürün oranı.']];
     }
 

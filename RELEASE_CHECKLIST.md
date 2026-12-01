@@ -21,7 +21,7 @@ Durum: ✅ tamam · ◐ kısmen · ⏳ kullanıcı/sunucu adımı bekliyor · �
 | Frontend/backend hata taraması | ✅ 48 + 13 ekran |
 | Staging'de kurulu sürüm doğrulaması | ✅ 0.8.0 → 0.8.1 |
 | Staging güncellemesi (onaylı) | ✅ 02.12.2026 01:04 |
-| Buybox gerçek API doğrulaması | ◐ 174 barkod çekildi; panel kontrolü ⏳ |
+| Buybox gerçek API doğrulaması | ✅ probe 175 barkod; buyboxPrice = müşteri fiyatı bulgusu 0.8.1.1'de düzeltildi; panel ⏳ |
 | Promosyon ekranları gerçek dosyalarla | ◐ ayrıştırma gerçek dosyalarla doğrulandı; panelde ⏳ adım 7 |
 | Sunucu sağlık raporu (doctor) | ✅ sorun yok |
 

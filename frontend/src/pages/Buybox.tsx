@@ -13,7 +13,7 @@ import { cx, fmt, num } from '@/lib/format';
 
 type Eval = { price: string; commission_pct: string | null; profit?: string; margin_pct?: string; below_target?: boolean; shipping?: string; shipping_note?: string; commission?: string; net_sales?: string; unit_cost?: string };
 type Row = { barcode: string; product_id: number | null; name: string | null; sku: string | null; order: number | null; multiple_sellers: boolean | null; status: 'winning' | 'losing' | 'single' | 'unknown';
-  list_price: string | null; buybox_price: string | null; second_price: string | null; third_price: string | null; own: Eval | null; at_buybox: Eval | null; cost_missing: boolean; unmatched: boolean };
+  list_price: string | null; own_price: string | null; own_price_basis: 'buybox' | 'promo_ratio' | 'list' | null; buybox_price: string | null; second_price: string | null; third_price: string | null; own: Eval | null; at_buybox: Eval | null; cost_missing: boolean; unmatched: boolean };
 type Res = { store_id: number | null; last_checked_at: string | null; summary: { total: number; winning: number; losing: number; single: number; competitive: number; losing_profitable: number; win_rate_pct: string | null } | null; data: Row[]; notes?: string[] };
 type F = 'all' | 'losing' | 'winning' | 'single' | 'losing_profitable';
 
@@ -104,7 +104,8 @@ export default function Buybox() {
               columns={[
                 { key: 'name', header: b.product, render: (r) => <span className="block max-w-[300px]"><span className="line-clamp-2 text-ink">{r.name ?? '—'}</span><span className="font-mono text-[10.5px] text-faint">{r.barcode}</span>
                   {r.unmatched && <Badge tone="orange" className="ml-1">{b.unmatched}</Badge>}{r.cost_missing && <Badge tone="orange" className="ml-1">{b.costMissing}</Badge>}</span> },
-                { key: 'list', header: b.listPrice, render: (r) => <span className="flex flex-col items-start gap-1"><Money value={r.list_price} className="font-semibold" /><ProfitChip e={r.own} missing={r.unmatched ? b.needMatch : b.needCost} /></span> },
+                { key: 'list', header: b.listPrice, render: (r) => <span className="flex flex-col items-start gap-1"><Money value={r.own_price} className="font-semibold" /><ProfitChip e={r.own} missing={r.unmatched ? b.needMatch : b.needCost} />
+                  <span className={cx('text-[10.5px]', r.own_price_basis === 'list' ? 'text-warn' : 'text-faint')}>{r.own_price_basis ? b.ownBasis[r.own_price_basis] : ''}{r.list_price && r.own_price_basis !== 'list' ? ` · TSF ${fmt.money(r.list_price)}` : ''}</span></span> },
                 { key: 'bb', header: b.buyboxPrice, render: (r) => <span className="flex flex-col items-start gap-1"><Money value={r.buybox_price} className="font-semibold" /><ProfitChip e={r.at_buybox} missing={r.unmatched ? b.needMatch : b.needCost} />
                   {(r.second_price || r.third_price) && <span className="text-[10.5px] text-faint">{b.next}: {[r.second_price, r.third_price].filter(Boolean).map((x) => fmt.money(x)).join(' · ')}</span>}</span> },
                 { key: 'order', header: b.order, align: 'center', render: (r) => <span className="font-semibold tabular">{r.order ?? '—'}</span> },

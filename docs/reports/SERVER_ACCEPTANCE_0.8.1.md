@@ -10,7 +10,7 @@
 | 3 | Güncelleme öncesi kurulu sürüm | 0.6.0 (raporda varsayılan) | **0.8.0-staging** (raporun 0.6.0 bilgisi eskiydi) | ✅ |
 | 4 | Güncelleme 0.8.1 | ✓ Güncellendi | 0.8.0-staging → 0.8.1-staging · commit 6ab6e3f · kod arşivi 0.8.0-staging-20261202-010422.tar.gz | ✅ |
 | 5 | doctor | sorun yok | PHP 8.3.37, MariaDB 10.6.28, config 600, secure çerez, disk 86 GB, 2 firma DB bekleyen migration yok, kuyruk 3 bekleyen (0 sn), 24 sa kalıcı hata 0, hikwo/Trendyol son başarılı 4 dk, **Sonuç: ✓ sorun yok** | ✅ |
-| 6 | Buybox gerçek API | veri geliyor | doctor: **174 barkod**, son kontrol 45 dk önce (0.8.0 ile zamanlanmış iş) → servis HİKWO hesabında çalışıyor; probe ayrıntısı ⏳ | ◐ |
+| 6 | Buybox gerçek API | ✓ Servis çalışıyor | probe: 175 barkod; örnek 10KG43265242GD5 sıra 1, 379,05, tek satıcı; alanlar barcode/buyboxPrice/buyboxOrder/hasMultipleSeller. **Bulgu:** buyboxPrice müşteri fiyatı (TSF × %95) → ekrandaki kâr TSF'den hesaplanıyordu, 0.8.1.1'de düzeltildi | ✅ |
 | 7a | Komisyon tarifesi Taş Mix aralıkları | %18 / %14,5 / %12,9 / %11,4 | | ⏳ |
 | 7b | Avantajlı etiket komisyonları | %14,5 / %12,9 / %11,4 (tariff) | | ⏳ |
 | 7c | Flaş 216,82 | %10,1 | | ⏳ |
