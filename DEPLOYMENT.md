@@ -36,17 +36,29 @@ Sunucuya gidenler: `public/ src/ bin/ vendor/ config/config.example.php storage/
 ### Staging
 Ayrı alan adı (`staging.`), ayrı veritabanı öneki (`p360s_`), `env => 'staging'`, ödeme sağlayıcıları **test modunda** (test ödemeleri hiçbir zaman abonelik aktive etmez), e-posta `log` sürücüsü ya da test SMTP. Gerçek pilot verisi (HİKWO) staging'e yalnız firma sahibinin yazılı onayı ve KVKK aydınlatmasıyla alınır.
 
-## 4. Güncelleme (sürüm geçişi)
-1. Bakım modu: Super Admin → Bakım modu AÇ (ya da `INSERT ... system_settings maintenance_mode=1`).
-2. **Yedek**: `php bin/backup.php` (platform + tüm firma DB'leri, gzip) — tamamlandığını doğrulayın.
-3. Kodu yeni sürümle değiştirin (önceki sürüm klasörünü `releases/<sürüm>` olarak saklayın; `current` sembolik bağlantısı önerilir).
-4. `php bin/migrate.php --status` → `php bin/migrate.php`.
-5. Duman testi → bakım modu KAPAT.
+## 4. Güncelleme (sürüm geçişi) — 0.8.1 ve sonrası
+Tek komut, güvenli sıra (`bin/update.sh`):
+1. **Paket bütünlüğü**: `SHA256SUMS` doğrulanır (paket dışı: `profit360-<sürüm>.zip.sha256` → `sha256sum -c`). Bozuk/eksik dosyada hiçbir şey değişmeden durur.
+2. **Ön kontrol** (`bin/doctor.php --preflight`, yeni kodla mevcut yapılandırma üzerinde): PHP ≥ 8.1, eklentiler (pdo_mysql, sodium, mbstring, zip, curl, json, openssl, zlib), veritabanı bağlantısı, disk, yazma izinleri. Kritik sorunda durur.
+3. **Bakım modu** dosya bayrağı `storage/.maintenance` (API 503; giriş uçları açık; worker ve cron iş almaz). Veritabanı migration'dayken de çalışır.
+4. **Yedek** (`bin/backup.php`): alınamazsa güncelleme DURUR, bakım kapatılır, hiçbir şey değişmez (`--no-backup` yalnız bilinçli istisna).
+5. **Kod arşivi** `storage/releases/<eski-sürüm>-<zaman>.tar.gz` (son 5), geri dönüş aracı `storage/releases/rollback.sh` (kod dışında; eski sürüme dönülse de kalır).
+6. Kod değişimi → `bin/migrate.php`. **Migration hata verirse kod otomatik eski sürüme döner**, bakım modu açık kalır, veritabanı geri dönüş komutu yazdırılır.
+7. Kâr yeniden hesabı kuyruğa, bakım kapanır, kısa sağlık özeti; `storage/releases/last_update.json` (eski/yeni sürüm, yedek klasörü, kod arşivi).
 
-## 5. Geri dönüş (rollback)
-- **Kod**: `current` bağlantısını önceki sürüme çevirin (ya da eski klasörü geri kopyalayın).
-- **Veritabanı**: migration'lar yalnız ileri yönlüdür (MySQL DDL işlem dışıdır). Şema değiştiren bir sürüm geri alınacaksa adım 2'deki yedekten `php bin/restore.php --from storage/backups/<ts> --db <hedef>` ile dönülür; önce farklı bir hedef veritabanına geri yükleyip doğrulayın, sonra `--force` ile asıl veritabanına.
-- Geri yükleme testi: her ay bir firma veritabanı geçici bir veritabanına geri yüklenip satır sayıları karşılaştırılır (TEST_REPORT'a yazılır).
+```bash
+cd ~ && sha256sum -c profit360-<sürüm>.zip.sha256
+cd ~ && unzip -o -q profit360-<sürüm>.zip && bash ~/profit360-<sürüm>/bin/update.sh ~/staging
+php ~/staging/bin/doctor.php
+```
+`bin/doctor.php` (salt-okunur): sürüm/commit, PHP ve eklentiler, yapılandırma (izinler, app_key, secure çerez), disk, bakım modu, platform + firma migration durumu, worker/cron son çalışma (heartbeat), kuyruk yaşı ve kalıcı hatalar, mağaza son başarılı senkron ve son hata, buybox son kontrol, son yedek ve kod arşivleri. Çıkış kodu 0/1/2 (izleme için `--json`).
+
+## 5. Geri dönüş (rollback) — `storage/releases/rollback.sh`
+- **Yalnız kod** (veri korunur): `bash ~/staging/storage/releases/rollback.sh ~/staging` → son güncellemeden önceki arşiv.
+- **Belirli arşiv**: `… --snapshot <arşiv.tar.gz>`. Her geri dönüş önce mevcut kodu `rollback-from-…` olarak arşivler → geri dönüş de geri alınabilir.
+- **Kod + veritabanı**: `… --snapshot <arşiv> --db <storage/backups/klasör>`; "evet" onayı ister (`--yes` otomasyon için). Veritabanları kod değişmeden ÖNCE `restore.php --force --clean` ile geri yüklenir: sonraki sürümün eklediği tablolar silinir, aynı sürüme yeniden güncelleme sorunsuz çalışır. **Yedekten sonra girilen veriler kaybolur.**
+- Doğrulama: `bash tests/release/rehearse-update.sh <eski.zip> <yeni.zip>` (yerel tatbikat: kurulum → güncelleme → kod geri dönüşü → ileri → kod+DB geri dönüşü → yeniden güncelleme). Her sürüm öncesi çalıştırılır; sonuç TEST_REPORT'a yazılır.
+- Aylık geri yükleme testi: bir firma veritabanı geçici bir veritabanına (`php bin/restore.php <dosya> p360_restore_check`) geri yüklenip satır sayıları karşılaştırılır.
 
 ## 6. Güvenlik kontrol listesi (her canlı kurulumda)
 - [ ] `env = production`, `session.secure = true`, HTTPS + HSTS

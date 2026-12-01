@@ -1,5 +1,21 @@
 # PROFIT360 — Test raporu
 
+## V0.8.1 — Staging stabilizasyonu (2026-12-02, yerel ortam: PHP 8.3.6, MariaDB 10.11, Chromium)
+| Test | Sonuç | Not |
+|---|---|---|
+| `vendor/bin/phpunit` | ✅ 156 test, 2.841 doğrulama | yeni: JobRegistryTest (20 iş türü ↔ işleyici), MaintenanceFlagTest |
+| e2e taraması (`tests/e2e-smoke.js`) | ✅ 48 ekran, 0 JS hatası, 0 başarısız API, 0 boş ekran | 21 rapor, promosyon 3 sekme, buybox, hakediş 6 sekme |
+| Telefon genişliği (390 px) | ✅ 8 ekranda yatay taşma yok | dashboard, siparişler, promosyon, buybox, desi, iade zarar, fiyatlandırma, maliyet |
+| Süper Yönetici ekranları | ✅ 13 ekran sorunsuz | |
+| Sunucu günlüğü (tarama sırasında) | ✅ PHP uyarı/hata yok | günlükteki hata kayıtları test setinin bilinçli olumsuz senaryoları |
+| Güncelleme tatbikatı 0.6.0 → 0.8.1-rc3 (`tests/release/rehearse-update.sh`) | ✅ 20/20 kontrol | güncelleme, kod geri dönüşü (veri korunur), ileri dönüş, kod+DB geri dönüşü (yedek sonrası veri silinir, yeni tablolar kalmaz), yeniden güncelleme |
+| Yedek alınamazsa | ✅ güncelleme durur, hiçbir şey değişmez | sahte `mysqldump` hatasıyla |
+| Migration hatası | ✅ kod otomatik eski sürüme döner, bakım açık kalır, DB geri dönüş komutu yazılır | bozuk migration enjekte edildi |
+| Tatbikatta bulunup düzeltilen | 2 hata | (1) DB geri dönüşünde sonraki sürümün tabloları kalıyordu → yeniden güncelleme `ADD COLUMN` ile düşerdi; (2) ön kontrol paket klasörünü değiştiriyordu → aynı paketle ikinci deneme “paket bozuk” derdi |
+| Gözlem | ! | Yerelde bir kez worker çalıştığı halde 21 saatlik 7 iş kuyrukta kaldı; tekrar edilemedi (elle ve ikinci çalıştırmada işlendi). `doctor` 15 dakikadan eski bekleyen işi uyarı olarak raporlar; staging'de izlenecek. |
+| **Sunucuda (staging) yapılmadı** | ⏳ | kurulu sürüm, güncelleme, buybox gerçek API, promosyon ekranları — `docs/STAGING_ACCEPTANCE_0.8.1.md` adımlarıyla kullanıcı çalıştıracak |
+
+
 **Tarih:** 2026-11-30 · **Sürüm:** 0.5.0 (ticari MVP adayı) · **Ortam:** PHP 8.3.6, MariaDB 10.11 (yerel), Chromium (Playwright)
 
 ## 1. Otomatik testler

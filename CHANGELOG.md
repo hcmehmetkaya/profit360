@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## [0.8.1] — 2026-12-02 · Staging stabilizasyonu (V1.0.0 sprint, Faz 1)
+- **Güvenli güncelleme (`bin/update.sh`)**: paket SHA256 bütünlüğü, ön kontrol, dosya tabanlı bakım modu (worker/cron dahil), **zorunlu yedek** (alınamazsa durur; önceden uyarıp devam ediyordu), kod arşivi, migration hatasında otomatik kod geri dönüşü, `last_update.json`.
+- **Geri dönüş (`rollback.sh`)**: yalnız kod / belirli arşiv / kod + veritabanı; araç `storage/releases/` altında saklanır (eski sürüme dönüldükten sonra da kullanılabilir). Veritabanı geri yüklemesi `--clean` ile sonraki sürümün tablolarını bırakmaz (tatbikatta bulunan hata: geride kalan tablolar yeniden güncellemeyi bozardı).
+- **`bin/doctor.php`**: salt-okunur sağlık ve sürüm raporu (PHP/eklentiler, yapılandırma, migration, worker/cron heartbeat, kuyruk, senkron, yedek). `--preflight`, `--json`.
+- **Paket**: `MANIFEST.json` (sürüm, commit, migration listesi), `SHA256SUMS`, zip `.sha256`; içerik denetimi (config, test, geliştirme bağımlılığı, olası sır varsa paketleme durur).
+- Worker ve cron heartbeat dosyaları; bakım sırasında iş almazlar.
+- Testler: iş türü ↔ işleyici kaydı, bakım dosya bayrağı; e2e taraması 48 ekran (21 rapor, promosyon sekmeleri, buybox, desi) + telefon genişliği taşma + 13 Süper Yönetici ekranı.
+- `tests/release/rehearse-update.sh`: güncelleme/geri dönüş tatbikatı.
+
 ## [0.8.0] — 2026-12-02 · Buybox takibi
 - **Yeni ekran: Buybox** (Finans menüsü). Trendyol resmî **Ürün Buybox Kontrol Servisi** (`POST /integration/product/sellers/{sellerId}/products/buybox-information`, 10 barkod/istek) ile her ürünün buybox sırası, buybox fiyatı ve rakip olup olmadığı. Salt okunur; 3 saatte bir otomatik (`buybox.refresh_all`) ve "Verileri güncelle" ile.
 - Özet: buybox kazanan / kaybedilen, **kaybedilen ama buybox fiyatında hâlâ kârlı** ürünler, kazanma oranı (rakipli ürünlerde). Liste fiyatınızda ve buybox fiyatında gerçek birim kâr (komisyon tarifesi aralığı, gerçek kargo/barem, hizmet bedeli, ambalaj, maliyet); elle fiyat girip hesaplama.

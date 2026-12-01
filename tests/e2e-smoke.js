@@ -18,16 +18,32 @@ const OUT = process.argv[2];
     return [r.status, d.status, (await d.text()).slice(0, 200)];
   }, email);
   console.log('register/demo', reg);
-  const routes = ['', 'orders', 'products', 'costs', 'profitability', 'marketplaces', 'commissions', 'shipping', 'returns', 'ads', 'expenses', 'pricing', 'settlements', 'reports', 'reports/product_profit', 'reports/operating_profit', 'notifications', 'settings', 'billing', 'onboarding'];
+  const reportKeys = await page.evaluate(async () => ((await (await fetch('/api/v1/reports')).json()).data || []).map((r) => r.key));
+  const routes = ['', 'orders', 'products', 'costs', 'profitability', 'marketplaces', 'commissions', 'shipping', 'returns', 'ads', 'expenses', 'pricing',
+    'promotions', 'promotions?kind=advantage_label', 'promotions?kind=flash', 'buybox',
+    'settlements', 'settlements?tab=calendar', 'settlements?tab=payouts', 'settlements?tab=transactions', 'settlements?tab=review', 'settlements?tab=desi',
+    'reports', ...reportKeys.map((k) => 'reports/' + k), 'notifications', 'settings', 'billing', 'onboarding'];
+  console.log('taranan ekran:', routes.length, '(rapor:', reportKeys.length + ')');
   for (const r of routes) {
     await page.goto(BASE + '/app/' + r, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/${(r || 'dashboard').replace('/', '_')}.png`, fullPage: false });
+    await page.waitForTimeout(500);
+    const empty = await page.evaluate(() => (document.querySelector('main')?.innerText || document.body.innerText).trim().length < 40);
+    if (empty) problems.push(['boş-ekran', r]);
+    await page.screenshot({ path: `${OUT}/${(r || 'dashboard').replace(/[/?=]/g, '_')}.png`, fullPage: false });
   }
+  // telefon genişliği: yatay taşma
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const r of ['', 'orders', 'promotions', 'buybox', 'settlements?tab=desi', 'reports/return_loss', 'pricing', 'costs']) {
+    await page.goto(BASE + '/app/' + r, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(400);
+    const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (ov > 2) problems.push(['mobil-taşma', r, ov + 'px']);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   // open first order detail
   await page.goto(BASE + '/app/orders', { waitUntil: 'networkidle' });
   const row = page.locator('table tbody tr').first();
   if (await row.count()) { await row.click(); await page.waitForTimeout(1200); await page.screenshot({ path: `${OUT}/order_detail.png` }); }
-  const u={}; for (const p of problems) { const k=p.join(" | ").replace(/http:\/\/127.0.0.1:8090/g,""); u[k]=(u[k]||0)+1;} console.log(Object.entries(u).map(([k,v])=>v+"x "+k).join("\n"));
+  const u={}; for (const p of problems) { const k=p.join(" | ").replace(/http:\/\/127.0.0.1:8090/g,""); u[k]=(u[k]||0)+1;} console.log(Object.keys(u).length ? Object.entries(u).map(([k,v])=>v+"x "+k).join("\n") : 'SORUN YOK');
   await b.close();
 })();

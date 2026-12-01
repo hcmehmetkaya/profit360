@@ -1,10 +1,28 @@
 # PROFIT360 — Proje durumu
 
-**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.0-staging · **Staging'de teyitli:** 0.6.0 · **Sonraki:** V0.9.0 Release Candidate
+**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.1-staging · **Staging'de teyitli:** 0.6.0 · **Sonraki:** V0.9.0 Release Candidate
 
 > Güncel özet rapor: `docs/reports/PROFIT360_Proje_Raporu_2026-12-02.pdf` (sürüm geçmişi, HİKWO bulguları, kabul durumu, sonraki aşama).
 
-## Oturum kesilirse buradan devam
+## V1.0.0 COMMERCIAL RELEASE SPRINTİ (başlangıç 02.12.2026)
+Kural: yeni modül yok; mimari değişmez; finansal doğruluk korunur; canlı sunucu/ödeme/geri dönüşsüz işlemler açık onayla. Kontrol listesi: `RELEASE_CHECKLIST.md`.
+
+| Faz | Sürüm | Durum |
+|---|---|---|
+| 1 Staging stabilizasyonu | 0.8.1 | ✅ yerel işler tamam · ⏳ sunucu adımları kullanıcıda (`docs/STAGING_ACCEPTANCE_0.8.1.md`) |
+| 2 Veri bütünlüğü | 0.8.2 | ⏭ sıradaki |
+| 3 Finansal kabul (≥30 sipariş) | 0.9.0 | — |
+| 4 Ticari hazırlık | 0.9.1 | — |
+| 5 KOBIFIX360 maliyet sözleşmesi | — | — |
+| 6 Güvenlik ve RC | 0.9.9 | — |
+| 7 Ticari yayın | 1.0.0 | — |
+
+### ▶ OTURUM KESİLİRSE BURADAN DEVAM
+1. Kullanıcıdan `docs/STAGING_ACCEPTANCE_0.8.1.md` adım 5–8 çıktıları geldiyse → `docs/reports/SERVER_ACCEPTANCE_0.8.1.md` doldur; buybox probe hata verdiyse `TrendyolAdapter::fetchBuybox` gövde biçimini düzelt.
+2. Gelmediyse Faz 2'ye başla: **eşleşmemiş finans hareketi analizi** — önce salt-okunur `bin/analyze-unmatched-finance.php` (tarih/tür/mağaza/neden kırılımı) yaz, kullanıcıya sunucuda çalıştırt.
+3. Sonra: Trendyol sipariş Excel'i aktarımı + önizleme + mükerrer önleme → yeniden eşleştirme → eşleşmeyenler raporu → eksik maliyet şablonu → dashboard veri kapsama kartı.
+
+## Oturum kesilirse buradan devam (geliştirme ortamı kurulumu)
 1. `cd /home/user/profit360 && git log --oneline | head` — tüm iş akışları `main`'e birleştirildi.
 2. Yerel ortam: MariaDB (`mkdir -p /run/mysqld && chown mysql /run/mysqld && mysqld_safe &`, kullanıcı `p360/p360dev`), `composer install`, `cp config/config.example.php config/config.php` (geliştirme değerleri), `php bin/migrate.php`, `cd frontend && npm ci && npm run build`.
 3. Çalıştır: `php -S 127.0.0.1:8090 -t public public/index.php` → `/` satış sitesi, `/app` panel. Kuyruk: `php bin/worker.php 30`.
