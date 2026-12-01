@@ -59,7 +59,8 @@ final class CommissionTariffService
         return [date('Y-m-d H:i:s', $best), date('Y-m-d H:i:s', $end)];
     }
 
-    public const KINDS = ['commission_tariff' => 'Ürün Komisyon Tarifesi', 'advantage_label' => 'Avantajlı Ürün Etiketi'];
+    public const KINDS = ['commission_tariff' => 'Ürün Komisyon Tarifesi', 'advantage_label' => 'Avantajlı Ürün Etiketi', 'flash' => 'Flaş Ürünler'];
+    private const FLASH_REQUIRED = ['barkod', 'urun adi', 'mevcut fiyat', 'musterinin gordugu fiyat', 'mevcut komisyon', '24 saat fiyat', '24 saat flas baslangic tarihi', '24 saat flas bitis tarihi'];
     private const ADV_REQUIRED = ['urun ismi', 'barkod', '1 yildiz ust fiyat', '1 yildiz alt fiyat', '2 yildiz ust fiyat', '2 yildiz alt fiyat', '3 yildiz ust fiyat',
         'musterinin gordugu fiyat', 'trendyol satis fiyati'];
 
@@ -69,6 +70,7 @@ final class CommissionTariffService
         if (!$rows) throw HttpError::validation(['file' => 'Dosya boş.']);
         $head = array_map(fn($h) => self::norm((string)$h), $rows[0]);
         if (in_array('1 yildiz ust fiyat', $head, true)) return ['kind' => 'advantage_label'] + self::parseAdvantage($rows, $head);
+        if (in_array('24 saat fiyat', $head, true)) return ['kind' => 'flash'] + self::parseFlash($rows, $head);
         return ['kind' => 'commission_tariff'] + self::parseCommission($rows, $head);
     }
 
@@ -105,6 +107,52 @@ final class CommissionTariffService
                 'tariffs' => [['label' => 'Avantajlı Ürün Etiketi', 'days' => null, 'has_commission_tariff' => mb_strtolower($g('komisyon tarifesi')) === 'var', 'tiers' => $tiers]]];
         }
         if (!$items) throw HttpError::validation(['file' => 'Dosyada geçerli ürün satırı bulunamadı.']);
+        return ['items' => $items, 'warnings' => $warnings];
+    }
+
+    /**
+     * Trendyol "Flaş Ürünler" Excel'i (sayfa "TeklifÜrünleri", 22 sütun; HİKWO 01.12.2026 dışa aktarımıyla doğrulandı). Her satır bir flaş teklifi
+     * (ürün × gün); aynı ürünün teklifleri tek kalemde toplanır, aynı fiyatlı günler tek seçenekte birleşir. Dosyada flaş komisyonu YOKTUR:
+     * komisyon ürünün yüklenmiş komisyon tarifesi aralığından, yoksa dosyadaki "Mevcut Komisyon"dan alınır.
+     */
+    private static function parseFlash(array $rows, array $head): array
+    {
+        $col = []; foreach ($head as $i => $h) if (!isset($col[$h])) $col[$h] = $i;
+        $missing = array_values(array_filter(self::FLASH_REQUIRED, fn($k) => !isset($col[$k])));
+        if ($missing) throw HttpError::validation(['file' => "Flaş Ürünler Excel'inde beklenen sütunlar yok: " . implode(', ', $missing) . '.']);
+        $num = function ($v): ?int { $v = str_replace(' ', '', trim((string)$v)); if ($v === '' || $v === '-') return null;
+            if (str_contains($v, ',')) $v = str_replace(',', '.', str_replace('.', '', $v)); return Money::parse($v); };
+        $dt = function (string $v): ?string { return preg_match('#^(\d{2})/(\d{2})/(\d{4})\s+(\d{2}):(\d{2})#', trim($v), $m) ? "$m[3]-$m[2]-$m[1] $m[4]:$m[5]:00" : null; };
+        $by = []; $warnings = [];
+        foreach (array_slice($rows, 1) as $ri => $r) {
+            $g = fn(string $k) => isset($col[$k]) ? trim((string)($r[$col[$k]] ?? '')) : '';
+            $b = $g('barkod'); if ($b === '') continue;
+            $offers = [];
+            if (($p = $num($g('24 saat fiyat'))) !== null) $offers[] = ['hours' => 24, 'price' => $p, 'from' => $dt($g('24 saat flas baslangic tarihi')), 'to' => $dt($g('24 saat flas bitis tarihi'))];
+            if (($p = $num($g('3 saat fiyat'))) !== null) $offers[] = ['hours' => 3, 'price' => $p, 'from' => $dt($g('3 saat flas baslangic tarihi')), 'to' => $dt($g('3 saat flas bitis tarihi'))];
+            if (!$offers) { $warnings[] = 'Satır ' . ($ri + 2) . ': flaş fiyatı yok, atlandı.'; continue; }
+            $by[$b] ??= ['barcode' => $b, 'seller_sku' => null, 'model_code' => $g('model kodu') ?: null, 'name' => mb_substr($g('urun adi'), 0, 400), 'category' => $g('kategori') ?: null,
+                'brand' => $g('marka') ?: null, 'stock' => $g('stok') === '' ? null : (int)round((float)$g('stok')), 'current_tsf' => $num($g('mevcut fiyat')),
+                'customer_price' => $num($g('musterinin gordugu fiyat')), 'current_commission_bp' => $num($g('mevcut komisyon')),
+                'promotions' => $g('guncel uygulanan promosyonlar') ?: null, 'offers' => []];
+            array_push($by[$b]['offers'], ...$offers);
+        }
+        $items = [];
+        foreach ($by as $it) {
+            $groups = [];
+            foreach ($it['offers'] as $o) $groups[$o['hours'] . '|' . $o['price']][] = $o;
+            $tiers = []; $n = 0;
+            foreach ($groups as $gs) {
+                usort($gs, fn($a, $b) => strcmp((string)$a['from'], (string)$b['from']));
+                $tiers[] = ['n' => ++$n, 'name' => $gs[0]['hours'] . ' saat flaş', 'price' => $gs[0]['price'], 'hours' => $gs[0]['hours'],
+                    'windows' => array_map(fn($o) => ['from' => $o['from'], 'to' => $o['to']], $gs), 'min' => null, 'max' => null];
+            }
+            usort($tiers, fn($a, $b) => strcmp((string)$a['windows'][0]['from'], (string)$b['windows'][0]['from']));
+            foreach ($tiers as $i => &$t) $t['n'] = $i + 1;
+            unset($t, $it['offers']);
+            $items[] = $it + ['tariffs' => [['label' => 'Flaş Ürünler', 'days' => null, 'tiers' => $tiers]]];
+        }
+        if (!$items) throw HttpError::validation(['file' => 'Dosyada geçerli flaş teklifi bulunamadı.']);
         return ['items' => $items, 'warnings' => $warnings];
     }
 
@@ -163,8 +211,11 @@ final class CommissionTariffService
         $now = date('Y-m-d H:i:s');
         // geçerlilik: tüm dönemlerin en erken başlangıcı ve en geç bitişi
         $from = null; $until = null;
-        foreach ($parsed['items'] as $it) foreach ($it['tariffs'] as $t) if ($p = self::period($t['label'], $now)) {
-            $from = $from === null || $p[0] < $from ? $p[0] : $from; $until = $until === null || $p[1] > $until ? $p[1] : $until;
+        foreach ($parsed['items'] as $it) foreach ($it['tariffs'] as $t) {
+            $ps = [];
+            if ($p = self::period($t['label'], $now)) $ps[] = $p;
+            foreach ($t['tiers'] as $tier) foreach ($tier['windows'] ?? [] as $w) if ($w['from'] && $w['to']) $ps[] = [$w['from'], $w['to']];
+            foreach ($ps as $p) { $from = $from === null || $p[0] < $from ? $p[0] : $from; $until = $until === null || $p[1] > $until ? $p[1] : $until; }
         }
         $res = $db->tx(function (Db $db) use ($parsed, $sid, $name, $userId, $now, $from, $until) {
             $iid = $db->insert('promo_imports', ['store_id' => $sid, 'kind' => $parsed['kind'], 'file_name' => mb_substr($name, 0, 255), 'rows_total' => count($parsed['items']),
@@ -229,7 +280,7 @@ final class CommissionTariffService
         $est = new CargoEstimator($db); $engine = new PricingEngine(); $today = date('Y-m-d');
         // avantajlı etiket: komisyon aynı ürünün son komisyon tarifesinden (aralık), yoksa güncel komisyondan
         $commTiers = []; $commNow = [];
-        if ($kind === 'advantage_label') {
+        if ($kind !== 'commission_tariff') {
             $ct = $db->val("SELECT id FROM promo_imports WHERE kind='commission_tariff' AND store_id=? ORDER BY id DESC LIMIT 1", [$sid]);
             if ($ct) foreach ($db->all("SELECT barcode, tariffs, current_commission_bp FROM promo_tariff_items WHERE import_id=?", [$ct]) as $c) {
                 $commTiers[$c['barcode']] = (json_decode((string)$c['tariffs'], true) ?: [])[0]['tiers'] ?? [];
@@ -252,8 +303,13 @@ final class CommissionTariffService
                 $opts = []; $curTier = null;
                 foreach ($t['tiers'] as $tier) if ($cur !== null && ($tier['min'] === null || $cur >= $tier['min']) && ($tier['max'] === null || $cur <= $tier['max'])) $curTier = $tier['n'];
                 $specs = [];
-                if ($kind === 'advantage_label') {
-                    if ($curTier === null && $cur !== null) $specs[] = ['n' => 0, 'title' => 'Etiketsiz (mevcut fiyat)', 'min' => null, 'max' => null, 'price' => $cur, 'current' => true];
+                if ($kind === 'flash') {
+                    $curTier = 0;
+                    if ($cur !== null) $specs[] = ['n' => 0, 'title' => 'Mevcut fiyat', 'subtitle' => 'Flaşa katılmadan', 'min' => null, 'max' => null, 'price' => $cur, 'current' => true];
+                    foreach ($t['tiers'] as $tier) $specs[] = ['n' => $tier['n'], 'title' => $tier['name'], 'subtitle' => self::windowsLabel($tier['windows'] ?? []), 'windows' => $tier['windows'] ?? [],
+                        'min' => null, 'max' => null, 'price' => $tier['price'], 'current' => false];
+                } elseif ($kind === 'advantage_label') {
+                    if ($curTier === null && $cur !== null) $specs[] = ['n' => 0, 'title' => 'Etiketsiz (mevcut fiyat)', 'subtitle' => 'Etiket yok', 'min' => null, 'max' => null, 'price' => $cur, 'current' => true];
                     foreach ($t['tiers'] as $tier) $specs[] = ['n' => $tier['n'], 'title' => $tier['name'] . ' ' . str_repeat('★', $tier['n']), 'min' => $tier['min'], 'max' => $tier['max'],
                         'price' => $tier['n'] === $curTier ? $cur : ($tier['max'] ?? $tier['min']), 'current' => $tier['n'] === $curTier];
                 } else {
@@ -270,11 +326,11 @@ final class CommissionTariffService
                     $cbp = $sp['commission_bp'] ?? null; $cBasis = 'tariff';
                     if ($cbp === null) {   // avantajlı etiket
                         foreach ($commTiers[$it['barcode']] ?? [] as $ct) if (($ct['min'] === null || $price >= $ct['min']) && ($ct['max'] === null || $price <= $ct['max'])) { $cbp = (int)$ct['commission_bp']; break; }
-                        if ($cbp === null) { $cBasis = 'current'; $cbp = $commNow[$it['barcode']] ?? self::currentCommission($db, $sid, $it['barcode'], $rules); }
+                        if ($cbp === null) { $cBasis = 'current'; $cbp = ($it['current_commission_bp'] !== null ? (int)$it['current_commission_bp'] : null) ?? $commNow[$it['barcode']] ?? self::currentCommission($db, $sid, $it['barcode'], $rules); }
                     }
-                    $opt = ['n' => $sp['n'], 'title' => $sp['title'], 'min' => self::m($sp['min']), 'max' => self::m($sp['max']), 'commission_pct' => $cbp === null ? null : Money::bpToDecimal($cbp),
+                    $opt = ['n' => $sp['n'], 'title' => $sp['title'], 'subtitle' => $sp['subtitle'] ?? null, 'windows' => $sp['windows'] ?? null, 'min' => self::m($sp['min']), 'max' => self::m($sp['max']), 'commission_pct' => $cbp === null ? null : Money::bpToDecimal($cbp),
                         'commission_basis' => $cbp === null ? 'missing' : $cBasis,
-                        'price' => self::m($price), 'tsf_estimate' => $ratio ? self::m(intdiv($price * $ratio[1], $ratio[0])) : null, 'is_current' => $sp['current']];
+                        'price' => self::m($price), 'tsf_estimate' => $ratio && $kind !== 'flash' ? self::m(intdiv($price * $ratio[1], $ratio[0])) : null, 'is_current' => $sp['current']];
                     $tier = ['commission_bp' => $cbp];
                     if ($cost !== null && $cbp !== null) {
                         $band = TrendyolCargoTariff::baremBand(Money::exVat($price, $vat));
@@ -317,10 +373,19 @@ final class CommissionTariffService
                 'Kâr = KDV hariç satış − komisyon − kargo − hizmet bedeli − ambalaj − ürün maliyeti (birim, tek adetlik sipariş). Kargo fiyat aralığına göre (barem) gerçek faturalardan, yoksa tarifeden, yoksa mağaza kuralından.',
                 '"Birim kârı en yüksek" seçenek satış adedindeki değişimi hesaba katmaz; düşük fiyat daha çok satış getirebilir.',
                 'Bu ekran yalnız analizdir; Trendyol\'daki fiyat ve tarife seçiminiz değişmez.',
+                ...($kind === 'flash' ? ['Flaş Excel\'inde komisyon yoktur: flaş fiyatının komisyonu ürünün yüklenmiş Ürün Komisyon Tarifesi aralığından (Trendyol ekranındaki oranla aynı), yoksa dosyadaki mevcut komisyondan alınır.',
+                    'Flaş fiyatı müşterinin ödediği fiyat kabul edilir; üzerine sepette indirim gibi ek promosyon uygulanırsa kâr daha düşük olur. Aynı fiyatlı günler tek seçenekte birleştirildi.'] : []),
                 ...($kind === 'advantage_label' ? ['Avantajlı etiket Excel\'inde komisyon yoktur: komisyon, aynı ürünün yüklenmiş Ürün Komisyon Tarifesi\'ndeki aralıktan alınır. Tarifesi olmayan üründe güncel komisyonun değişmediği varsayılır ("güncel komisyon" etiketi).',
                     'Etiketin görünürlük etkisi (satış artışı) hesaba katılmaz; yalnız birim kâr karşılaştırılır.'] : []),
             ],
         ];
+    }
+
+    private static function windowsLabel(array $ws): string
+    {
+        $ay = ['', 'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+        $parts = array_map(fn($w) => $w['from'] ? (int)substr($w['from'], 8, 2) . ' ' . $ay[(int)substr($w['from'], 5, 2)] : '?', $ws);
+        return implode(', ', array_slice($parts, 0, 8)) . (count($parts) > 8 ? ' …' : '');
     }
 
     /** Komisyon tarifesi olmayan ürünün güncel komisyonu: mağaza listesindeki oran, yoksa mağaza kuralı. */

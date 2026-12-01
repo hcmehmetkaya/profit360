@@ -11,13 +11,13 @@ import { useUrlState } from '@/lib/filters';
 import { t, f } from '@/i18n';
 import { cx, fmt, num } from '@/lib/format';
 
-type Opt = { n: number; title?: string; commission_basis?: 'tariff' | 'current' | 'missing'; min: string | null; max: string | null; commission_pct: string; price: string; tsf_estimate: string | null; is_current: boolean; best: boolean;
+type Opt = { n: number; title?: string; subtitle?: string | null; commission_basis?: 'tariff' | 'current' | 'missing'; min: string | null; max: string | null; commission_pct: string; price: string; tsf_estimate: string | null; is_current: boolean; best: boolean;
   net_sales?: string; commission?: string; shipping?: string; shipping_basis?: string; shipping_note?: string; service_fee?: string; packaging?: string; unit_cost?: string;
   profit?: string; margin_pct?: string; below_target?: boolean };
 type Item = { id: number; product_id: number | null; name: string; barcode: string; model_code: string | null; category: string | null; stock: number | null; current_tsf: string | null;
   customer_price: string | null; current_commission_pct: string | null; promotions: string | null; cost_missing: boolean; unmatched: boolean; desi: number | null;
   tariffs: { label: string; days: number | null; current_tier: number | null; options: Opt[] }[] };
-type Kind = 'commission_tariff' | 'advantage_label';
+type Kind = 'commission_tariff' | 'advantage_label' | 'flash';
 type Result = { kind?: Kind; import: { id: number; file_name: string; created_at: string; rows: number; matched: number; valid_from: string | null; valid_until: string | null; expired: boolean } | null; target_margin_pct?: string; cargo_provider?: string | null;
   has_commission_tariff?: boolean; summary: { items: number; matched: number; missing_cost: number; better_option: number; below_target_now: number } | null; data: Item[]; notes?: string[] };
 
@@ -58,14 +58,14 @@ export default function Promotions() {
     <div>
       <PageHeader title={p.title} subtitle={p.subtitle} />
       <Tabs<Kind> className="mb-4" value={kind} onChange={(v) => { u.set({ kind: v }); setFilter('all'); setLimit(PAGE); }} tabs={[
-        { value: 'commission_tariff', label: p.kinds.commission_tariff }, { value: 'advantage_label', label: p.kinds.advantage_label },
+        { value: 'commission_tariff', label: p.kinds.commission_tariff }, { value: 'advantage_label', label: p.kinds.advantage_label }, { value: 'flash', label: p.kinds.flash },
       ]} />
       <Card className="mb-5">
         <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
           <div className="flex-1">
             <div className="flex items-center gap-2 text-[15px] font-semibold"><FileSpreadsheet className="h-4 w-4 text-accent" />{p.kinds[kind]}</div>
             <p className="mt-1 text-[13px] text-muted">{p.uploadHelpKind[kind]}</p>
-            {kind === 'advantage_label' && d?.import && d.has_commission_tariff === false && <p className="mt-2 text-xs text-warn">{p.needTariffFirst}</p>}
+            {kind !== 'commission_tariff' && d?.import && d.has_commission_tariff === false && <p className="mt-2 text-xs text-warn">{p.needTariffFirst}</p>}
             {d?.import?.valid_until && (
               <p className={cx('mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium', d.import.expired ? 'bg-warn-soft text-warn' : 'bg-gain-soft text-gain')}>
                 {d.import.expired ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -132,7 +132,7 @@ function ItemCard({ it }: { it: Item }) {
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">{o.title ?? f(p.tier, { n: o.n })}</span>
                 <span className="flex flex-wrap gap-1">{o.is_current && <Badge tone="accent">{p.current}</Badge>}{o.best && <Badge tone="green" icon={<Star className="h-3 w-3" />}>{p.best}</Badge>}</span>
               </div>
-              <div className="mt-1 text-[11px] text-muted">{o.min === null && o.max === null ? p.noLabel : o.max === null ? f(p.andAbove, { v: fmt.money(o.min) }) : o.min === null ? f(p.andBelow, { v: fmt.money(o.max) }) : `${fmt.money(o.min)} – ${fmt.money(o.max)}`}</div>
+              <div className="mt-1 text-[11px] text-muted">{o.subtitle ? o.subtitle : o.min === null && o.max === null ? p.noLabel : o.max === null ? f(p.andAbove, { v: fmt.money(o.min) }) : o.min === null ? f(p.andBelow, { v: fmt.money(o.max) }) : `${fmt.money(o.min)} – ${fmt.money(o.max)}`}</div>
               <div className="mt-1.5 text-base font-semibold tabular text-ink"><Money value={o.price} /></div>
               <div className="text-[11px] text-muted">{p.commission} <span className="font-semibold text-ink">{o.commission_pct === null ? '—' : `%${Number(o.commission_pct).toLocaleString('tr-TR')}`}</span>{o.commission_basis === 'current' && <span className="text-faint"> ({p.currentCommission})</span>}{o.tsf_estimate && !o.is_current && <> · {p.tsf} ≈ <Money value={o.tsf_estimate} /></>}</div>
               {o.profit === undefined ? <div className="mt-2 text-xs text-warn">{it.unmatched ? p.needMatch : o.commission_pct === null ? p.needCommission : p.needCost}</div> : (

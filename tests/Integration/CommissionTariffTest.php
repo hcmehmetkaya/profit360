@@ -139,4 +139,40 @@ final class CommissionTariffTest extends ApiTestCase
             $this->assertSame('commission_tariff', CommissionTariffService::analysis(null)['kind']);
         });
     }
+
+    public function testFlashOffersGroupedWithTariffCommission(): void
+    {
+        $s = $this->browser();
+        $j = $this->register($s, 'flas@test.test', 'Flaş');
+        $this->inTenant($j['company_id'], function (Db $db) {
+            $now = date('Y-m-d H:i:s');
+            $db->insert('stores', ['marketplace' => 'trendyol', 'name' => 'TY', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now,
+                'rules' => ['commission_bp' => 1900, 'shipping_estimate' => 7500, 'service_fee_estimate' => 1319, 'packaging_per_order' => 1500]]);
+            foreach (['BAR-1', 'BAR-2'] as $b) $db->insert('products', ['sku' => $b, 'barcode' => $b, 'name' => $b, 'vat_bp' => 2000, 'current_cost' => 5000, 'created_at' => $now, 'updated_at' => $now]);
+            CommissionTariffService::import(['tmp_name' => self::file([self::row('BAR-1', 'Taş Mix')]), 'name' => 'k.xlsx', 'error' => 0], null, null);
+            $head = ['Model Kodu', 'Barkod', 'Ürün Adı', 'Kategori', 'Marka', 'Stok', 'Mevcut Fiyat', 'Müşterinin Gördüğü Fiyat', 'Plus Müşterinin Gördüğü Fiyat', 'Güncel Uygulanan Promosyonlar',
+                'Mevcut Komisyon', 'Güncellenecek Fiyat', '24 Saat Fiyat', '3 Saat Fiyat', 'Senin Belirlediğin Flaş Fiyatı', '24 Saat Flaş Başlangıç Tarihi', '24 Saat Flaş Bitiş Tarihi',
+                '3 Saat Flaş Başlangıç Tarihi', '3 Saat Flaş Bitiş Tarihi', 'Ürün Komisyon Tarife Seçeneği', 'Kampanyalı Ürün', 'Ürün Id'];
+            $cols = []; foreach ($head as $i => $h) $cols[] = ['key' => "c$i", 'label' => $h];
+            $row = fn(string $b, string $price, string $day, string $kom) => ['c0' => 'M', 'c1' => $b, 'c2' => $b, 'c5' => '100', 'c6' => '274.0', 'c7' => '260.30', 'c8' => '-',
+                'c10' => $kom, 'c12' => $price, 'c15' => "$day/12/2026 00:00", 'c16' => "$day/12/2026 23:59", 'c19' => 'Var', 'c20' => '-'];
+            $path = tempnam(sys_get_temp_dir(), 'fl') . '.xlsx';
+            file_put_contents($path, Spreadsheet::xlsx($cols, [$row('BAR-1', '170.00', '03', '18.0'), $row('BAR-1', '170.00', '02', '18.0'), $row('BAR-1', '160.00', '05', '18.0'),
+                $row('BAR-2', '150.00', '02', '21.0')], 'TeklifÜrünleri'));
+            $r = CommissionTariffService::import(['tmp_name' => $path, 'name' => 'flas.xlsx', 'error' => 0], null, null);
+            $this->assertSame(['flash', 2, 2], [$r['kind'], $r['rows'], $r['matched']]);
+            $this->assertSame('2026-12-05 23:59:00', $r['valid_until']);
+
+            $a = CommissionTariffService::analysis(null, null, 'flash');
+            $o = array_column($a['data'][0]['tariffs'][0]['options'], null, 'n');
+            $this->assertSame([0, 1, 2], array_keys($o));                                  // mevcut + 2 farklı flaş fiyatı (aynı fiyatlı 2 gün birleşti)
+            $this->assertTrue($o[0]['is_current']);
+            $this->assertSame(['170.00', '2 Ara, 3 Ara'], [$o[1]['price'], $o[1]['subtitle']]);
+            $this->assertSame(['12.90', 'tariff'], [$o[1]['commission_pct'], $o[1]['commission_basis']]);   // 170 → tarife 3. aralık
+            $this->assertSame('11.40', $o[2]['commission_pct']);                            // 160 → 4. aralık
+            // tarifesi olmayan ürün: dosyadaki mevcut komisyon
+            $o2 = array_column($a['data'][1]['tariffs'][0]['options'], null, 'n');
+            $this->assertSame(['21.00', 'current'], [$o2[1]['commission_pct'], $o2[1]['commission_basis']]);
+        });
+    }
 }

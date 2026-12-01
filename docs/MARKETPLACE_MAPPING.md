@@ -95,3 +95,9 @@ hatalarında 4 deneme, üstel bekleme (1,2 sn → …, `Retry-After`'a uyar), ma
 - Sayfa: `YıldızlıÜrünEtiketleri`, 22 sütun. Tutarlar virgüllü metin ("185,07").
 - `1 YILDIZ ÜST/ALT FİYAT` (Avantaj), `2 YILDIZ ÜST/ALT FİYAT` (Çok Avantaj), `3 YILDIZ ÜST FİYAT` (Süper Avantaj: bu ve altı). Sınırlar müşterinin gördüğü fiyat içindir.
 - `KOMİSYON TARİFESİ` Var/Yok. Dosyada komisyon oranı ve dönem YOK; Trendyol ekranındaki yıldız komisyonları ürünün komisyon tarifesi aralıklarıyla aynıdır (Taş Mix: %14,5 / %12,9 / %11,4 = tarife 2./3./4. aralık).
+
+
+## Trendyol "Flaş Ürünler" Excel'i (HİKWO, 01.12.2026 dışa aktarımı ile doğrulandı)
+- Sayfa: `TeklifÜrünleri`, 22 sütun. Her satır bir teklif (ürün × gün): `24 Saat Fiyat`, `24 Saat Flaş Başlangıç/Bitiş Tarihi` ("02/12/2026 00:00"), 3 saatlik sütunlar boş olabilir.
+- `Mevcut Fiyat` (TSF), `Müşterinin Gördüğü Fiyat`, `Mevcut Komisyon`. Flaş komisyonu YOK; Trendyol ekranındaki flaş komisyonu ürünün komisyon tarifesi aralığıyla aynı (216,82 TL → 3. aralık %10,1).
+- Aynı ürünün günlere göre fiyatı değişebilir (HİKWO: 61 üründen 18'i).

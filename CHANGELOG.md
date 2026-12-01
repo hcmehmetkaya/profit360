@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## [0.7.3] — 2026-12-01 · Flaş Ürünler analizi
+- **Promosyon Kârlılığı → Flaş Ürünler** sekmesi: Trendyol "Flaş Ürünler" Excel'i (sayfa "TeklifÜrünleri", 22 sütun; HİKWO 01.12.2026 dışa aktarımıyla doğrulandı: 61 ürün, 302 teklif). Her ürün için mevcut fiyat ve flaş fiyatlarında gerçek birim kâr; aynı fiyatlı günler tek seçenekte ("2 Ara, 3 Ara").
+- Flaş komisyonu dosyada yoktur: ürünün komisyon tarifesi aralığından (Trendyol ekranındaki oranla aynı: Premium Taş Tozu 216,82 TL → %10,1), tarife yoksa dosyadaki mevcut komisyondan. Geçerlilik: tekliflerin en erken başlangıcı – en geç bitişi.
+
 ## [0.7.2] — 2026-12-01 · Avantajlı Ürün Etiketi analizi
 - **Promosyon Kârlılığı → Avantajlı Ürün Etiketi** sekmesi: Trendyol "Avantajlı Ürün Etiketleri" Excel'i (sayfa "YıldızlıÜrünEtiketleri", 22 sütun; HİKWO 01.12.2026 dışa aktarımıyla doğrulandı) yüklenir. Her ürün için etiketsiz mevcut fiyat ve Avantaj ★ / Çok Avantaj ★★ / Süper Avantaj ★★★ fiyatlarında gerçek birim kâr.
 - Bu Excel'de komisyon yoktur: yıldız fiyatının komisyonu aynı ürünün yüklenmiş Ürün Komisyon Tarifesi'ndeki aralıktan bulunur (Trendyol ekranındaki oranlarla aynı). Tarifesi olmayan üründe güncel komisyonun değişmediği varsayılır ve "güncel komisyon" diye etiketlenir.

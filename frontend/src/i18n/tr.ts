@@ -283,13 +283,14 @@ export const tr = {
     simIds: 'Ürün ID’leri (virgülle; boşsa filtreye uyan tümü)', currentProfit: 'Mevcut kâr', newProfit: 'Yeni kâr', impact: 'Toplam etki', price: 'Fiyat', newPrice: 'Yeni fiyat',
   },
   promotions: {
-    title: 'Promosyon Kârlılığı', subtitle: 'Trendyol promosyon seçeneklerinin (komisyon tarifesi, avantajlı etiket) her fiyatında gerçek net kârınız (maliyet, kargo, hizmet bedeli ve ambalaj dahil).',
-    kinds: { commission_tariff: 'Ürün Komisyon Tarifesi', advantage_label: 'Avantajlı Ürün Etiketi' } as Record<string, string>,
+    title: 'Promosyon Kârlılığı', subtitle: 'Trendyol promosyon seçeneklerinin (komisyon tarifesi, avantajlı etiket, flaş) her fiyatında gerçek net kârınız (maliyet, kargo, hizmet bedeli ve ambalaj dahil).',
+    kinds: { commission_tariff: 'Ürün Komisyon Tarifesi', advantage_label: 'Avantajlı Ürün Etiketi', flash: 'Flaş Ürünler' } as Record<string, string>,
     uploadHelpKind: {
       commission_tariff: "Trendyol satıcı panelinde Promosyon & Fiyat → Ürün Komisyon Tarifeleri sayfasından indirdiğiniz Excel'i değiştirmeden yükleyin. Dosya türü otomatik tanınır; Trendyol'da hiçbir şey değişmez.",
+      flash: "Promosyon & Fiyat → Flaş Ürünler sayfasından indirdiğiniz Excel'i değiştirmeden yükleyin. Flaş fiyatının komisyonu yüklediğiniz Ürün Komisyon Tarifesi'nden alınır; önce onu yükleyin.",
       advantage_label: "Promosyon & Fiyat → Avantajlı Ürün Etiketleri sayfasından indirdiğiniz Excel'i değiştirmeden yükleyin. Yıldız fiyatlarının komisyonu yüklediğiniz Ürün Komisyon Tarifesi'nden alınır; önce onu yükleyin.",
     } as Record<string, string>,
-    needTariffFirst: "Bu mağaza için Ürün Komisyon Tarifesi yüklenmemiş: yıldız fiyatlarında güncel komisyonun değişmediği varsayılıyor. Doğru komisyon için önce tarifeyi yükleyin.",
+    needTariffFirst: "Bu mağaza için Ürün Komisyon Tarifesi yüklenmemiş: indirimli fiyatlarda güncel komisyonun değişmediği varsayılıyor. Doğru komisyon için önce tarifeyi yükleyin.",
     currentCommission: 'güncel komisyon', noLabel: 'Etiket yok', needCommission: 'Komisyon oranı bilinmiyor.',
     upload: 'Excel yükle', uploadAgain: 'Yeni Excel yükle', uploaded: '{k}: {n} ürün içe aktarıldı, {m} tanesi ürünlerinizle eşleşti.',
     lastImport: 'Son yükleme: {file} · {date} · {n} ürün, {m} eşleşti', emptyTitle: '{k} henüz yüklenmedi',
