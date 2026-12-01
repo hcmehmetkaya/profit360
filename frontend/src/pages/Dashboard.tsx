@@ -157,6 +157,8 @@ export default function Dashboard() {
         </>
       )}
 
+      {s && !noData && <ProfitWaterfall k={s.kpis} />}
+
       <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <ChartCard title={t.dashboard.charts.salesProfit} className="xl:col-span-2">
           <Part<unknown> part="ts" path="/dashboard/timeseries" query={{ ...query, metric: 'sales_profit', granularity: 'day' }} empty={(d) => !asList(d).length} h={260}>
@@ -217,5 +219,60 @@ function DataQuality({ s }: { s: DashboardSummary }) {
       <span className="text-ink/80 dark:text-ink/90">{dq.note || (ok ? t.dashboard.dataQualityOk : f(t.dashboard.dataQualityNote, { inc: fmt.int(dq.incomplete_orders), est: fmt.int(dq.estimated_orders) }))}</span>
       {!!s.kpis.missing_cost_products && <Link to="/costs" className="ml-auto font-medium link">{t.dashboard.fixMissing} ({fmt.int(s.kpis.missing_cost_products)})</Link>}
     </div>
+  );
+}
+
+/** Satıştan kâra şelale: her adım bir önceki tutardan düşer; toplam satırları tam çubuk. Tutarlar özet uçtan, hesap yapılmaz yalnız farklar alınır. */
+function ProfitWaterfall({ k }: { k: Kpis }) {
+  const w = t.dashboard.waterfall;
+  const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const sales = n(k.sales_incl_vat), net = n(k.net_sales), cnet = n(k.complete_net_sales) ?? net;
+  if (sales === null || net === null || cnet === null || sales <= 0) return null;
+  type Step = { label: string; value: number; kind: 'total' | 'minus'; tone?: 'profit' };
+  const steps: Step[] = [{ label: w.sales, value: sales, kind: 'total' }, { label: w.vat, value: sales - net, kind: 'minus' }, { label: w.net, value: net, kind: 'total' }];
+  if (net - cnet > 0.004) steps.push({ label: w.incomplete, value: net - cnet, kind: 'minus' }, { label: w.netComplete, value: cnet, kind: 'total' });
+  (['product_cost', 'commission', 'shipping', 'service_fee', 'packaging', 'return_cost', 'ad_cost', 'other_direct'] as const).forEach((c) => {
+    const v = n(k[c]); if (v) steps.push({ label: w[c], value: v, kind: 'minus' });
+  });
+  const contrib = n(k.contribution_profit);
+  if (contrib !== null) steps.push({ label: w.contribution, value: contrib, kind: 'total', tone: 'profit' });
+  const opex = n(k.operating_expenses), un = n(k.unallocated_ad_cost), op = n(k.operating_profit);
+  if (op !== null && contrib !== null) {
+    if (opex) steps.push({ label: w.opex, value: opex, kind: 'minus' });
+    if (un) steps.push({ label: w.unallocated, value: un, kind: 'minus' });
+    steps.push({ label: w.operating, value: op, kind: 'total', tone: 'profit' });
+  }
+  // ölçek: en düşük ara seviye (zarar varsa eksi) ile satış arası — eksi kısım da görünsün
+  let lv = 0, lo = 0;
+  for (const st of steps) { lv = st.kind === 'total' ? st.value : lv - st.value; lo = Math.min(lo, lv); }
+  const span = sales - lo;
+  let level = 0;
+  const pos = (v: number) => `${Math.max(0, Math.min(100, ((v - lo) / span) * 100))}%`;
+  return (
+    <Card className="mt-5">
+      <CardHeader title={w.title} subtitle={w.subtitle} />
+      <ol className="space-y-1.5 px-4 pb-5 sm:px-5">
+        {steps.map((st, i) => {
+          let left: number, right: number;
+          if (st.kind === 'total') { left = Math.min(0, st.value); right = Math.max(0, st.value); level = st.value; }
+          else { right = level; left = level - st.value; level = left; }
+          const neg = st.kind === 'total' && st.value < 0;
+          const bar = st.kind === 'minus' ? 'bg-loss/70' : st.tone === 'profit' ? (neg ? 'bg-loss' : 'bg-gain') : 'bg-navy-600 dark:bg-navy-400';
+          return (
+            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-[13px] sm:grid-cols-[16rem_1fr_9rem]">
+              <span className={cx('truncate', st.kind === 'total' ? 'font-semibold text-ink' : 'text-muted')} title={st.label}>{st.label}</span>
+              <span className="relative order-last col-span-2 h-3 rounded bg-subtle sm:order-none sm:col-span-1 sm:h-5" aria-hidden>
+                {lo < 0 && <span className="absolute inset-y-0 w-px bg-faint/60" style={{ left: pos(0) }} />}
+                <span className={cx('absolute inset-y-0 rounded', bar)} style={{ left: pos(left), width: `calc(${pos(right)} - ${pos(left)})`, minWidth: 2 }} />
+              </span>
+              <span className={cx('text-right tabular', st.kind === 'total' ? 'font-semibold' : 'text-muted', neg && 'text-loss')}>
+                {st.kind === 'minus' && '−'}<Money value={String(Math.abs(st.value))} />
+                <span className="block text-[10.5px] font-normal text-faint">{f(w.ofSales, { p: ((st.value / sales) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) })}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
   );
 }

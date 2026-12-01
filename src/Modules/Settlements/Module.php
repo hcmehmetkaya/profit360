@@ -32,6 +32,8 @@ final class Module extends BaseModule
             return SettlementService::payouts($q->query, $page, $per);
         }, $o);
 
+        $r->get('/api/v1/settlements/desi-check', fn(Request $q) => DesiCheckService::run(Filters::fromInput($q->query)), $o);
+
         $r->get('/api/v1/settlements/review', function (Request $q) {
             [$page, $per] = $q->paging();
             return SettlementService::reviewQueue($q->query, $page, $per);

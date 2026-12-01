@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.6.0] — 2026-12-01 · Desi kontrolü ve satıştan kâra şelalesi
+- **Yeni: Desi kontrolü** (Hakedişler → Desi kontrolü): Trendyol kargo faturasında siparişteki desiden (`cargoDeci`) yüksek faturalanan gönderiler. Her gönderi için beklenen tutar (aynı kargo firması + barem aralığı + desideki son 90 gün gerçek faturalarda en sık tutar; yoksa Trendyol tarifesi) ve tahmini fazla ödeme; ürün bazında tekrar eden farklar. Sonuç itiraz adayıdır, kesin hata olarak sunulmaz.
+- **Yeni: Genel Bakış'ta "Satıştan kâra" şelalesi**: satış (KDV dahil) → KDV → net satış → maliyeti eksik siparişler → ürün maliyeti, komisyon, kargo, hizmet bedeli, ambalaj, iade, reklam, diğer → katkı kârı → genel giderler → faaliyet kârı. Her adım satışa oranla; zarar durumunda eksi bölge gösterilir. Telefonda etiket üstte, çubuk altta.
+- Kargo tahmini mantığı `CargoEstimator` sınıfına taşındı (kâr motoru ve desi kontrolü aynı kuralı kullanır).
+
 ## [0.5.14] — 2026-12-01 · Sipariş detayında pazaryeri karşılaştırması
 - Sipariş detayına KDV dahil "Pazaryeri ekranıyla karşılaştırma" bloğu: satış (indirim sonrası) − komisyon = komisyon sonrası tutar (Trendyol "Net Tutar") − kargo, hizmet bedeli ve diğer kesintiler = beklenen hakediş (Trendyol "Net Sipariş Tutarı"). Komisyon gerçek komisyon hareketlerinden, yoksa tahminden (etiketli). Kâr hesabı KDV hariç kalır; blok yalnız karşılaştırma içindir.
 

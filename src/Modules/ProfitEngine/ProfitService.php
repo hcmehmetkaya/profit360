@@ -86,9 +86,7 @@ final class ProfitService
 
     /** @var array<string, ?array{0:int,1:int}> anahtar → [ortalama KDV dahil kargo, örnek sayısı] */
     private array $shipCache = [];
-
-    /** Paketin KDV hariç tutarı (satıcı indirimi düşülmüş, iptal edilen adet hariç) — Trendyol barem aralığı bununla belirlenir. */
-    private const PKG_EX_VAT_SQL = "ROUND(SUM((l.unit_price * (l.qty - l.cancelled_qty) - l.seller_discount * (l.qty - l.cancelled_qty) / l.qty) * 10000 / (10000 + l.vat_bp)))";
+    private ?CargoEstimator $cargo = null;
 
     /**
      * Kargo faturası henüz kesilmemiş siparişin kargo tahmini (fatura gelince motor gerçek tutarı kullanır):
@@ -106,25 +104,15 @@ final class ProfitService
         $provider = $order['cargo_provider'] ?? null;
         $live = array_values(array_filter($lines, fn($l) => (int)$l['qty'] > (int)$l['cancelled_qty']));
         if (!$live) return $rules;
-        $pkgEx = 0;
-        foreach ($live as $l) {
-            $q = (int)$l['qty'] - (int)$l['cancelled_qty'];
-            $net = (int)$l['unit_price'] * $q - Money::mulDiv((int)$l['seller_discount'], $q, (int)$l['qty']);
-            $pkgEx += Money::exVat($net, (int)$l['vat_bp']);
-        }
-        $band = TrendyolCargoTariff::baremBand($pkgEx);
+        $band = TrendyolCargoTariff::baremBand(CargoEstimator::packageExVat($live));
         $set = function (int $incl, string $note) use (&$rules) { $rules['shipping_estimate'] = $incl; $rules['shipping_estimate_note'] = $note; return $rules; };
+        $est = $this->cargo ??= new CargoEstimator($this->db());
 
-        // 1) gerçek fatura kalemleri — en sık görülen tutar (aynı aralıkta barem uygulanan ve uygulanmayan gönderiler karışık gelir; ortalama yanıltır)
-        $range = $band > 0 ? [$band === 1 ? 0 : TrendyolCargoTariff::BAREM_LIMITS[0], TrendyolCargoTariff::BAREM_LIMITS[$band - 1]] : [TrendyolCargoTariff::BAREM_LIMITS[1], PHP_INT_MAX];
-        $bandTxt = $band > 0 ? ($band === 1 ? '0–199,99' : '200–349,99') . ' TL barem aralığı' : '350 TL üstü';
-        $tries = [];
-        if ($desi) $tries[] = [$desi, "$bandTxt, $desi desi"];          // aynı aralık + aynı desi
-        if ($band > 0) $tries[] = [null, $bandTxt];                      // yalnız aynı barem aralığı
-        foreach ($tries as [$d, $label]) {
-            if ($c = $this->modeShipping($sid, $provider, $date, $range, $d)) return $set($c[0],
-                "Tahmini kargo: $label — son 90 gün {$c[2]} gerçek gönderide en sık görülen tutar ({$c[1]} gönderi)");
-        }
+        // 1) gerçek fatura kalemleri — aynı aralık + aynı desi, sonra yalnız aynı barem aralığı (en sık tutar)
+        if ($desi && ($c = $est->mode($sid, $provider, $date, $band, $desi)))
+            return $set($c[0], "Tahmini kargo: " . CargoEstimator::bandLabel($band) . ", $desi desi — son 90 gün {$c[2]} gerçek gönderide en sık görülen tutar ({$c[1]} gönderi)");
+        if ($band > 0 && ($c = $est->mode($sid, $provider, $date, $band, null)))
+            return $set($c[0], "Tahmini kargo: " . CargoEstimator::bandLabel($band) . " — son 90 gün {$c[2]} gerçek gönderide en sık görülen tutar ({$c[1]} gönderi)");
 
         // 2) aynı ürün + adet
         $pids = array_values(array_unique(array_map(fn($l) => (int)$l['product_id'], $live)));
@@ -147,25 +135,6 @@ final class ProfitService
             return $set(Money::incVat($p[0], 2000), "Tahmini kargo: {$p[1]}, KDV dahil");
 
         return $rules;
-    }
-
-    /**
-     * Son 90 gün gerçek kargo faturası kalemlerinde en sık görülen KDV dahil tutar (eşitlikte yüksek olan — ihtiyatlı).
-     * @return ?array{0:int,1:int,2:int} [tutar, o tutarla gönderi sayısı, toplam örnek] — toplam ≥5 değilse null
-     */
-    private function modeShipping(int $sid, ?string $provider, string $date, array $range, ?int $desi): ?array
-    {
-        $key = "m|$sid|$provider|" . substr($date, 0, 10) . "|{$range[0]}|$desi";
-        if (array_key_exists($key, $this->shipCache)) return $this->shipCache[$key];
-        $rows = $this->db()->all("SELECT -t.amount a, COUNT(*) c FROM fin_transactions t
-            JOIN (SELECT o.id, " . self::PKG_EX_VAT_SQL . " ex FROM orders o JOIN order_lines l ON l.order_id=o.id AND l.qty > l.cancelled_qty
-                  WHERE o.store_id=? AND o.cargo_provider <=> ? AND o.order_date >= DATE_SUB(?, INTERVAL 90 DAY) AND o.order_date <= ?
-                  GROUP BY o.id HAVING ex >= ? AND ex < ?) b ON b.id=t.order_id
-            WHERE t.source='trendyol.cargo_item' AND t.type='SHIPPING'" . ($desi ? ' AND t.cargo_desi=?' : '') . "
-            GROUP BY t.amount ORDER BY c DESC, a DESC",
-            array_merge([$sid, $provider, $date, $date, $range[0], $range[1]], $desi ? [$desi] : []));
-        $n = array_sum(array_map(fn($r) => (int)$r['c'], $rows));
-        return $this->shipCache[$key] = $n >= 5 ? [(int)$rows[0]['a'], (int)$rows[0]['c'], $n] : null;
     }
 
     private function listingCommission(int $storeId, array $line): ?int

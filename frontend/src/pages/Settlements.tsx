@@ -12,11 +12,13 @@ import { Modal, useToast } from '@/components/overlay';
 import { EmptyState, ErrorState, FormError, LockedFeature } from '@/components/states';
 import { Badge, Button, Card, CardHeader, PageHeader, Select, SkeletonRows, Tabs, Textarea } from '@/components/ui';
 import { KpiSkeleton } from '@/layout/PageSkeleton';
+import { OrderDrawer } from './OrderDrawer';
+import { useLowMarginThreshold } from '@/lib/settings';
 import { t } from '@/i18n';
 import { useGlobalFilters, useUrlState } from '@/lib/filters';
 import { cx, fmt, isoDate, num } from '@/lib/format';
 
-type Tab = 'summary' | 'calendar' | 'payouts' | 'transactions' | 'review';
+type Tab = 'summary' | 'calendar' | 'payouts' | 'transactions' | 'review' | 'desi';
 
 export default function Settlements() {
   const { hasFeature } = useAuth();
@@ -31,13 +33,14 @@ export default function Settlements() {
       <FilterBar hide={['category', 'brand', 'product']} />
       <Tabs<Tab> className="mb-5" value={tab} onChange={(v) => u.set({ tab: v })} tabs={[
         { value: 'summary', label: t.settlements.tabs.summary }, { value: 'calendar', label: t.settlements.tabs.calendar }, { value: 'payouts', label: t.settlements.tabs.payouts },
-        { value: 'transactions', label: t.settlements.tabs.transactions }, { value: 'review', label: t.settlements.tabs.review, badge: reviewCount > 0 && <span className="rounded-full bg-warn-soft px-1.5 text-[11px] font-semibold text-warn">{reviewCount}</span> },
+        { value: 'transactions', label: t.settlements.tabs.transactions }, { value: 'desi', label: t.settlements.tabs.desi }, { value: 'review', label: t.settlements.tabs.review, badge: reviewCount > 0 && <span className="rounded-full bg-warn-soft px-1.5 text-[11px] font-semibold text-warn">{reviewCount}</span> },
       ]} />
       {tab === 'summary' && <Summary />}
       {tab === 'calendar' && <Calendar />}
       {tab === 'payouts' && <Payouts />}
       {tab === 'transactions' && <Transactions />}
       {tab === 'review' && <Review />}
+      {tab === 'desi' && <DesiCheck />}
     </div>
   );
 }
@@ -196,5 +199,62 @@ function ResolveModal({ tx, onClose }: { tx: SettlementTx; onClose: () => void }
         <Textarea label={t.common.note} value={note} onChange={(e) => setNote(e.target.value)} error={m.error?.fields.note} />
       </div>
     </Modal>
+  );
+}
+
+type DesiRow = { tx_id: number; order_id: number; order_number: string; order_date: string; invoice: string; products: string; cargo_provider: string | null; band_label: string;
+  order_desi: number; billed_desi: number; billed: string; expected: string | null; expected_basis: 'learned' | 'tariff' | null; expected_note: string | null; excess: string | null };
+type DesiProduct = { product_id: number; sku: string | null; name: string; count: number; excess: string; most_common: string };
+type DesiResult = { summary: { checked: number; higher: number; lower: number; excess_total: string; without_reference: number; truncated: boolean }; data: DesiRow[]; products: DesiProduct[]; notes: string[] };
+
+function DesiCheck() {
+  const { filters } = useGlobalFilters();
+  const [open, setOpen] = useState<number | null>(null);
+  const threshold = useLowMarginThreshold();
+  const q = useApi<DesiResult>(qk.settlements.part('desi', filters), '/settlements/desi-check', filters as Query, { retry: false });
+  if (q.isLoading) return <KpiSkeleton />;
+  if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
+  const r = q.data!;
+  const d = t.settlements.desi;
+  const s = r.summary;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="card p-4"><div className="text-xs text-muted">{d.checked}</div><div className="mt-1 text-xl font-semibold tabular">{fmt.int(s.checked)}</div></div>
+        <div className="card p-4"><div className="text-xs text-muted">{d.higher}</div><div className={cx('mt-1 text-xl font-semibold tabular', s.higher ? 'text-warn' : '')}>{fmt.int(s.higher)}</div>
+          <div className="mt-0.5 text-[11px] text-faint">{s.checked ? `%${((s.higher / s.checked) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}` : ''}</div></div>
+        <div className="card p-4"><div className="text-xs text-muted">{d.excess} <Badge tone="blue">{t.status.basis?.estimated ?? 'Tahmini'}</Badge></div><div className={cx('mt-1 text-xl font-semibold tabular', num(s.excess_total) ? 'text-loss' : '')}><Money value={s.excess_total} /></div></div>
+        <div className="card p-4"><div className="text-xs text-muted">{d.lower}</div><div className="mt-1 text-xl font-semibold tabular">{fmt.int(s.lower)}</div></div>
+      </div>
+      <Card className="p-4 text-[13px] text-muted"><ul className="list-disc space-y-1 pl-5">{r.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+        {s.truncated && <p className="mt-2 text-warn">{d.truncated}</p>}</Card>
+      {!r.data.length ? <Card><EmptyState compact icon={<CheckCircle2 className="h-6 w-6" />} title={d.empty} /></Card> : (
+        <>
+          {r.products.length > 0 && (
+            <Card className="overflow-hidden"><CardHeader title={d.byProduct} subtitle={d.byProductHelp} />
+              <DataTable<DesiProduct> rows={r.products.slice(0, 20)} rowKey={(x) => x.product_id} columns={[
+                { key: 'name', header: t.common.product, render: (x) => <span><span className="text-ink">{x.name}</span>{x.sku && <span className="block font-mono text-[10px] text-faint">{x.sku}</span>}</span> },
+                { key: 'count', header: d.count, align: 'right', render: (x) => fmt.int(x.count) },
+                { key: 'most_common', header: d.mostCommon, render: (x) => <span className="font-mono text-xs">{x.most_common} desi</span> },
+                { key: 'excess', header: d.excess, align: 'right', render: (x) => <Money value={x.excess} className={num(x.excess) ? 'font-semibold text-loss' : ''} /> },
+              ]} />
+            </Card>
+          )}
+          <Card className="overflow-hidden"><CardHeader title={d.shipments} subtitle={d.shipmentsHelp} />
+            <DataTable<DesiRow> rows={r.data} rowKey={(x) => x.tx_id} rowClassName={(x) => num(x.excess) ? 'bg-loss-soft/30 hover:bg-loss-soft/50 cursor-pointer' : 'hover:bg-subtle cursor-pointer'} onRowClick={(x) => setOpen(x.order_id)} columns={[
+              { key: 'order', header: t.settlements.order, render: (x) => <span><span className="text-ink">{x.order_number}</span><span className="block text-[11px] text-faint">{fmt.date(x.order_date)}</span></span> },
+              { key: 'products', header: t.common.product, render: (x) => <span className="block max-w-[240px] truncate text-muted" title={x.products}>{x.products || '—'}</span> },
+              { key: 'band', header: d.band, render: (x) => <span className="text-xs text-muted">{x.band_label}</span> },
+              { key: 'desi', header: d.desi, align: 'center', render: (x) => <span className="font-mono text-xs"><span className="text-ink">{x.order_desi}</span> → <span className="font-semibold text-warn">{x.billed_desi}</span></span> },
+              { key: 'billed', header: d.billed, align: 'right', render: (x) => <Money value={x.billed} /> },
+              { key: 'expected', header: d.expected, align: 'right', render: (x) => <span title={x.expected_note ?? undefined}><Money value={x.expected} />{x.expected_basis === 'tariff' && <span className="block text-[10px] text-faint">{d.tariff}</span>}</span> },
+              { key: 'excess', header: d.excess, align: 'right', render: (x) => <Money value={x.excess} className={num(x.excess) ? 'font-semibold text-loss' : 'text-faint'} /> },
+              { key: 'invoice', header: d.invoice, render: (x) => <span className="font-mono text-[11px] text-faint">{x.invoice}</span> },
+            ]} />
+          </Card>
+        </>
+      )}
+      {open && <OrderDrawer id={open} onClose={() => setOpen(null)} threshold={threshold} />}
+    </div>
   );
 }

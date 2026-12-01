@@ -119,6 +119,7 @@ Rapor anahtarları: `sales_daily, sales_weekly, sales_monthly, order_profit, pro
 | GET | /settlements/summary | `{expected_total, received_total, overdue_total, difference_total, upcoming:[{date,amount}], by_store:[...]}` |
 | GET | /settlements/transactions | finans hareketleri (filtre: `type`, `is_paid`, `needs_review`, `due_from/to`) |
 | GET | /settlements/payouts | ödemeler + beklenen/gerçekleşen fark, durum `matched|difference|unmatched` |
+| GET | /settlements/desi-check | desi kontrolü: kargo faturasında siparişteki desiden yüksek faturalanan gönderiler, beklenen tutar (gerçek fatura en sık tutarı / Trendyol tarifesi) ve tahmini fazla ödeme; ürün bazında özet. İtiraz ADAYI listesidir |
 | GET | /settlements/review | incelenmesi gereken hareketler ("Açıklanamayan kesinti — inceleme gerekli"; ASLA "hatalı kesinti" denmez) |
 | POST | /settlements/transactions/{id}/review | `{note, resolution:"explained"|"dispute_opened"|"ignored"}` |
 

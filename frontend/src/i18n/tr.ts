@@ -156,6 +156,13 @@ export const tr = {
       operating_profit: 'Katkı kârından genel giderler (kira, maaş, yazılım…) düşüldükten sonra kalan tutar.',
       margin_pct: 'Katkı kârının net satışa oranı.',
     } as Record<string, string>,
+    waterfall: {
+      title: 'Satıştan kâra', subtitle: 'Seçilen dönemde satış tutarının adım adım kâra dönüşümü',
+      sales: 'Satış (KDV dahil, indirim sonrası)', vat: 'Hesaplanan KDV', net: 'Net satış (KDV hariç)', incomplete: 'Maliyeti eksik siparişler (hesaba katılmadı)',
+      netComplete: 'Hesaplanan net satış', product_cost: 'Ürün maliyeti', commission: 'Komisyon', shipping: 'Kargo', service_fee: 'Hizmet bedeli', packaging: 'Ambalaj',
+      return_cost: 'İade maliyeti', ad_cost: 'Reklam', other_direct: 'Diğer doğrudan giderler (ceza vb.)', contribution: 'Katkı kârı',
+      opex: 'Genel giderler', unallocated: 'Dağıtılamayan reklam', operating: 'Faaliyet kârı', ofSales: 'satışın %{p}',
+    },
     charts: {
       salesProfit: 'Günlük satış ve kâr', incomeExpense: 'Gelir ve gider', marketplace: 'Pazaryeri kârlılığı', costDist: 'Gider dağılımı',
       topProfit: 'En çok kazandıran ürünler', topLoss: 'Zarar ettiren ürünler', monthly: 'Aylık performans', payouts: 'Hakediş takvimi',
@@ -277,12 +284,19 @@ export const tr = {
   },
   settlements: {
     title: 'Hakedişler', subtitle: 'Pazaryerinin size ödemesi gereken ile ödediğini karşılaştırın.',
-    tabs: { summary: 'Özet', calendar: 'Ödeme takvimi', payouts: 'Ödemeler', transactions: 'Hareketler', review: 'İnceleme kuyruğu' },
+    tabs: { summary: 'Özet', calendar: 'Ödeme takvimi', payouts: 'Ödemeler', transactions: 'Hareketler', review: 'İnceleme kuyruğu', desi: 'Desi kontrolü' },
     expected: 'Beklenen', received: 'Alınan', overdue: 'Vadesi geçmiş', difference: 'Fark', upcoming: 'Yaklaşan ödemeler', byStore: 'Mağaza bazında',
     reviewTitle: 'Açıklanamayan fark — inceleme gerekli', reviewHelp: 'Bu hareketler otomatik olarak bir siparişe ya da bilinen bir kesinti türüne eşlenemedi. İnceleyip sonucu kaydedin.',
     reviewEmpty: 'İnceleme bekleyen hareket yok.', resolve: 'Sonuçlandır', resolutions: { explained: 'Açıklandı', dispute_opened: 'Pazaryerine itiraz açıldı', ignored: 'Yok say' } as Record<string, string>,
     resolved: 'İnceleme kaydedildi.', payoutsEmpty: 'Henüz ödeme kaydı yok.', txEmpty: 'Hareket bulunamadı.', paidFilter: 'Ödeme', paid: 'Ödendi', unpaid: 'Ödenmedi', reviewFilter: 'İnceleme gerekli',
     reference: 'Referans', payoutDate: 'Ödeme tarihi', order: 'Sipariş', dueDate: 'Vade',
+    desi: {
+      checked: 'Kontrol edilen gönderi', higher: 'Fazla desiden faturalanan', lower: 'Daha düşük desiden faturalanan', excess: 'Olası fazla ödeme',
+      empty: 'Bu dönemde siparişteki desiden yüksek faturalanan gönderi yok.', truncated: 'Liste en yeni 1.000 gönderiyle sınırlandı; tarih aralığını daraltın.',
+      byProduct: 'Ürün bazında', byProductHelp: 'Tek ürünlü siparişlerde sık tekrar ediyorsa ürünün pazaryerindeki ölçü bilgisi ya da kargo ölçümü kontrol edilmeli.',
+      count: 'Gönderi', mostCommon: 'En sık (sipariş → fatura)', shipments: 'Gönderiler', shipmentsHelp: 'Satıra tıklayınca sipariş detayı açılır. Beklenen tutarın kaynağı için üzerine gelin.',
+      band: 'Tutar aralığı', desi: 'Desi (sipariş → fatura)', billed: 'Faturalanan', expected: 'Beklenen', tariff: 'tarife', invoice: 'Kargo faturası',
+    },
   },
   reports: {
     title: 'Rapor Merkezi', subtitle: '20 hazır rapor: tek filtre çubuğu, tablo + grafik, Excel / CSV / PDF dışa aktarma.', search: 'Rapor ara…', empty: 'Rapor kataloğu yüklenemedi.',

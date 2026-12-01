@@ -204,6 +204,7 @@ export interface Kpis {
   ad_cost: Money; return_cost: Money; operating_expenses: Money; contribution_profit: Money; operating_profit: Money; margin_pct: Pct;
   pending_payouts: Money; received_payouts: Money; avg_basket: Money; profit_per_order: Money; return_rate_pct: Pct; loss_orders: number | null;
   missing_cost_products: number | null; incomplete_orders: number | null;
+  sales_incl_vat?: Money; complete_net_sales?: Money; service_fee?: Money; packaging?: Money; other_direct?: Money; unallocated_ad_cost?: Money;
 }
 export interface DashboardSummary {
   period: { from: DateStr; to: DateStr };
