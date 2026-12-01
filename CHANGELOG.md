@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.5.12] — 2026-12-01 · Faturası gelmemiş siparişte kargo tahmini (desi + barem)
+- Kargo faturası henüz kesilmemiş Trendyol siparişinde sabit kural (ör. 75 TL) yerine sırasıyla: (1) KDV hariç paket tutarı 350 TL altındaysa **aynı barem aralığındaki**, üstündeyse **aynı desideki** aynı kargo firmasıyla gönderilmiş paketlerin son 90 gün gerçek kargo ortalaması (≥5 örnek); (2) aynı ürün + adet ortalaması; (3) Trendyol tarifesi + %20 KDV; (4) mağaza kuralı. Fatura gelince her zaman gerçek tutar geçerlidir. Tahminin kaynağı hesap izinde yazar.
+- Sipariş desisi (`cargoDeci`) ve kargo faturası kalem desisi kaydedilir; mevcut kayıtlar ham veriden doldurulur (migration Stores/002).
+- Trendyol tarifesi (`TrendyolCargoTariff`): 5 Ekim 2026 KDV hariç fiyat listesinin PTT sütunu (0–53 desi) ve Barem Destek Tablo 2 (10 Ağustos 2026). Kaynak: satıcının paylaştığı Trendyol dokümanları; diğer kargo firmaları ve Tablo 1 henüz eklenmedi.
+
 ## [0.5.11] — 2026-12-01 · Beklenen hakediş
 - **Profit Engine PE-1.3.0:** hakediş hareketleri gelmiş siparişte henüz kesilmemiş kesintilerin (kargo, hizmet bedeli, iade kargosu) tahmini de beklenen hakedişten düşülür (`expected_payout_basis = partial`). Önceden yalnız gerçekleşen hareketler toplanıyordu ve ödeme olduğundan büyük görünüyordu (sipariş 11867290381: 205,25 yerine Trendyol 101,57).
 

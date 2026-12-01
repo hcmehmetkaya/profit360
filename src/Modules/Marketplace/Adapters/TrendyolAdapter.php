@@ -162,6 +162,7 @@ final class TrendyolAdapter extends BaseAdapter
             externalKey: (string)$id, orderNumber: (string)($p['orderNumber'] ?? $id), orderDate: $date, status: $status, rawStatus: $raw ?: null,
             lines: $lines, currency: strtoupper((string)($p['currencyCode'] ?? 'TRY')) ?: 'TRY', packageCount: 1,
             customerCity: self::clean($sa['city'] ?? null, 80), cargoProvider: self::clean($p['cargoProviderName'] ?? null, 80), deliveredAt: $delivered,
+            cargoDesi: is_numeric($p['cargoDeci'] ?? null) && (float)$p['cargoDeci'] > 0 ? (int)ceil((float)$p['cargoDeci']) : null,
             raw: self::scrubPii($p), rawSource: 'trendyol.order');
     }
 

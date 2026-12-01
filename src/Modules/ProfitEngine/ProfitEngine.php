@@ -36,6 +36,7 @@ final class ProfitEngine
         'fee_vat_bp' => 2000,                    // pazaryeri faturalarının (komisyon, kargo, hizmet) KDV oranı
         'fees_include_vat' => true,              // pazaryeri kesinti tutarları KDV dahil mi
         'shipping_estimate' => null,             // paket başı tahmini kargo (KDV dahil, kuruş)
+        'shipping_estimate_note' => null,        // tahminin kaynağı (ör. ürünün geçmiş gerçek kargo ortalaması) — iz açıklaması
         'service_fee_estimate' => null,          // sipariş başı tahmini hizmet bedeli (KDV dahil, kuruş)
         'packaging_per_order' => 0,              // sipariş başı ambalaj (KDV hariç, kuruş) — ürün maliyetindeki ambalaja ek
         'return_shipping_estimate' => null,      // iade başı tahmini iade kargosu (KDV dahil, kuruş)
@@ -189,7 +190,7 @@ final class ProfitEngine
 
         // ------------------------------------------------ 4. Sipariş seviyesindeki giderler (gerçek ya da tahmin) → kalemlere dağıtım
         $orderLevel = [
-            'shipping' => [TxType::SHIPPING, $shippedAny ? $this->times($rules['shipping_estimate'], (int)($order['package_count'] ?? 1)) : 0, 'Tahmini kargo (paket başı kural)'],
+            'shipping' => [TxType::SHIPPING, $shippedAny ? $this->times($rules['shipping_estimate'], (int)($order['package_count'] ?? 1)) : 0, $rules['shipping_estimate_note'] ?? 'Tahmini kargo (paket başı kural)'],
             'service_fee' => [TxType::SERVICE_FEE, $shippedAny ? $rules['service_fee_estimate'] : 0, 'Tahmini hizmet bedeli (sipariş başı kural)'],
         ];
         foreach ($orderLevel as $comp => [$type, $estIncl, $label]) {

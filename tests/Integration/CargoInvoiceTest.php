@@ -49,4 +49,49 @@ final class CargoInvoiceTest extends ApiTestCase
             $this->assertSame('actual', $ship[0]['basis']);
         });
     }
+
+    /** Faturası gelmemiş sipariş: barem aralığı / desi bazlı gerçek ortalama, yoksa Trendyol tarifesi. */
+    public function testShippingEstimateUsesBaremBandDesiAndTariff(): void
+    {
+        $s = $this->browser();
+        $j = $this->register($s, 'barem@test.test', 'Barem');
+        $this->inTenant($j['company_id'], function (Db $db) {
+            $now = date('Y-m-d H:i:s');
+            $sid = $db->insert('stores', ['marketplace' => 'trendyol', 'name' => 'TY', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now,
+                'rules' => ['commission_bp' => 1800, 'shipping_estimate' => 7500, 'service_fee_estimate' => 0]]);
+            $n = 0;
+            $order = function (int $unitIncl, ?int $desi, string $date, ?int $cargoIncl, string $sku) use ($db, $sid, $now, &$n): int {
+                $n++;
+                $pid = (int)($db->val("SELECT id FROM products WHERE sku=?", [$sku]) ?: $db->insert('products', ['sku' => $sku, 'barcode' => $sku, 'name' => $sku, 'created_at' => $now, 'updated_at' => $now]));
+                $oid = $db->insert('orders', ['store_id' => $sid, 'marketplace' => 'trendyol', 'external_key' => "P$n", 'order_number' => "N$n", 'order_date' => $date, 'status' => 'DELIVERED',
+                    'cargo_provider' => 'PTT Kargo Marketplace', 'cargo_desi' => $desi, 'created_at' => $now, 'updated_at' => $now]);
+                $db->insert('order_lines', ['order_id' => $oid, 'external_line_id' => "L$n", 'product_id' => $pid, 'sku' => $sku, 'barcode' => $sku, 'qty' => 1, 'unit_price' => $unitIncl, 'vat_bp' => 2000, 'created_at' => $now, 'updated_at' => $now]);
+                if ($cargoIncl) $db->insert('fin_transactions', ['store_id' => $sid, 'order_id' => $oid, 'order_number' => "N$n", 'source' => 'trendyol.cargo_item', 'external_id' => "C$n", 'type' => 'SHIPPING',
+                    'raw_type' => 'Gönderi Kargo Bedeli', 'amount' => -$cargoIncl, 'vat_included' => 1, 'vat_bp' => 2000, 'cargo_desi' => $desi, 'tx_date' => $date, 'created_at' => $now, 'updated_at' => $now]);
+                return $oid;
+            };
+            // geçmiş: 200–349,99 barem aralığında, farklı desilerde 5 gönderi — gerçek kargo 90,49 (desi fark etmez)
+            foreach ([1, 3, 5, 8, 2] as $i => $d) $order(25030, $d, "2026-11-0" . ($i + 1) . " 10:00:00", 9049, "HB$i");
+            // geçmiş: barem dışı (600 TL), 5 desi — gerçek kargo 150,00
+            for ($i = 0; $i < 5; $i++) $order(60000, 5, "2026-11-1" . $i . " 10:00:00", 15000, "HD$i");
+            $a = $order(25030, 5, '2026-11-28 10:00:00', null, 'YA');   // barem 2 → aralık ortalaması
+            $b = $order(60000, 5, '2026-11-28 10:00:00', null, 'YB');   // barem dışı 5 desi → desi ortalaması
+            $c = $order(60000, 7, '2026-11-28 10:00:00', null, 'YC');   // 7 desi geçmişi yok → PTT tarifesi 129,17 + KDV
+            $d = $order(15000, 2, '2026-11-28 10:00:00', null, 'YD');   // barem 1 geçmişi yok → Tablo 2: 73,33 + KDV
+            (new ProfitService($db))->recalculateOrders([$a, $b, $c, $d]);
+            $got = [];
+            foreach ([$a, $b, $c, $d] as $o) {
+                $p = $db->one("SELECT shipping, trace FROM order_profit WHERE order_id=? AND is_current=1", [$o]);
+                $got[] = [(int)$p['shipping'], $p['trace']];
+            }
+            $this->assertSame(7541, $got[0][0]);                       // 90,49 / 1,2
+            $this->assertStringContainsString('barem aralığındaki', $got[0][1]);
+            $this->assertSame(12500, $got[1][0]);                      // 150,00 / 1,2
+            $this->assertStringContainsString('5 desi', $got[1][1]);
+            $this->assertSame(12917, $got[2][0]);
+            $this->assertStringContainsString('kargo tarifesi (7 desi)', $got[2][1]);
+            $this->assertSame(7333, $got[3][0]);
+            $this->assertStringContainsString('Tablo 2', $got[3][1]);
+        });
+    }
 }

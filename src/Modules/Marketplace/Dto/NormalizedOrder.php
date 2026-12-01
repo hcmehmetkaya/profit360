@@ -32,5 +32,6 @@ final class NormalizedOrder
         public bool $statusAuthoritative = true,
         /** Geçici kayıt (HB paketlenmemiş "O" siparişi): kalemleri başka pakette zaten varsa o kalemler alınmaz */
         public bool $provisional = false,
+        public ?int $cargoDesi = null,            // kargo desisi (Trendyol cargoDeci) — öğrenilmiş kargo tahmini için
     ) {}
 }

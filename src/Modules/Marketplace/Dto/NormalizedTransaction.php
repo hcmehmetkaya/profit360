@@ -30,5 +30,6 @@ final class NormalizedTransaction
         /** İade hareketi kalem adedi bildiriyorsa (Hepsiburada quantity): kalemin returned_qty'si için */
         public ?int $returnQty = null,
         public ?string $sku = null,
+        public ?int $cargoDesi = null,            // kargo faturası kaleminin desisi
     ) {}
 }

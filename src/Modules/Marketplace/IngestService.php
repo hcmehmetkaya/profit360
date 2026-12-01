@@ -160,6 +160,7 @@ final class IngestService
         if ($ex && !$o->statusAuthoritative && (self::RANK[$ex['status']] ?? 0) > (self::RANK[$status] ?? 0)) { $status = $ex['status']; $rawStatus = $ex['raw_status']; }
         $row = ['order_number' => mb_substr($o->orderNumber, 0, 80), 'order_date' => $o->orderDate, 'status' => $status, 'raw_status' => $rawStatus === null ? null : mb_substr($rawStatus, 0, 60),
             'currency' => substr($o->currency, 0, 3), 'package_count' => max(1, $o->packageCount), 'customer_city' => $o->customerCity, 'cargo_provider' => $o->cargoProvider, 'updated_at' => $now];
+        if ($o->cargoDesi !== null) $row['cargo_desi'] = $o->cargoDesi;
         if ($ex) {
             $row['delivered_at'] = $o->deliveredAt ?? $ex['delivered_at'];
             $this->db->update('orders', $row, 'id=?', [$ex['id']]);
@@ -336,6 +337,7 @@ final class IngestService
             'order_number' => $t->orderNumber === null ? null : mb_substr($t->orderNumber, 0, 80), 'order_id' => $orderId, 'barcode' => $barcode,
             'description' => $t->description === null ? null : mb_substr($t->description, 0, 500), 'tx_date' => $t->txDate, 'due_date' => $t->dueDate, 'payment_date' => $t->paymentDate,
             'payment_ref' => $t->paymentRef === null ? null : mb_substr($t->paymentRef, 0, 80), 'is_paid' => (int)$t->isPaid, 'raw_record_id' => $rawId];
+        if ($t->cargoDesi !== null) $row['cargo_desi'] = $t->cargoDesi;
         $key = [$sid, mb_substr($t->source, 0, 40), mb_substr($t->externalId, 0, 160), $t->type];
         $ex = $this->db->one("SELECT * FROM fin_transactions WHERE store_id=? AND source=? AND external_id=? AND type=?", $key);
         $now = date('Y-m-d H:i:s');

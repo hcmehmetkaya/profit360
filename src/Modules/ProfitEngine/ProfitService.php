@@ -79,8 +79,80 @@ final class ProfitService
             'order' => ['id' => (int)$order['id'], 'order_number' => $order['order_number'], 'order_date' => $order['order_date'], 'status' => $order['status'], 'package_count' => (int)$order['package_count']],
             'lines' => $in, 'costs' => $costs, 'transactions' => $txs,
             'ads' => $this->adsForOrder($order, $lines),
-            'rules' => $this->rulesFor((int)$order['store_id']),
+            'rules' => in_array('SHIPPING', array_column($txs, 'type'), true) ? $this->rulesFor((int)$order['store_id'])   // gerçek kargo var → tahmin gereksiz
+                : $this->learnedShipping($order, $lines, $this->rulesFor((int)$order['store_id'])),
         ];
+    }
+
+    /** @var array<string, ?array{0:int,1:int}> anahtar → [ortalama KDV dahil kargo, örnek sayısı] */
+    private array $shipCache = [];
+
+    /** Paketin KDV hariç tutarı (satıcı indirimi düşülmüş, iptal edilen adet hariç) — Trendyol barem aralığı bununla belirlenir. */
+    private const PKG_EX_VAT_SQL = "ROUND(SUM((l.unit_price * (l.qty - l.cancelled_qty) - l.seller_discount * (l.qty - l.cancelled_qty) / l.qty) * 10000 / (10000 + l.vat_bp)))";
+
+    /**
+     * Kargo faturası henüz kesilmemiş siparişin kargo tahmini (fatura gelince motor gerçek tutarı kullanır):
+     *  1) Barem altı paket (KDV hariç < 350 TL): aynı kargo firması + aynı barem aralığındaki paketlerin son 90 gün gerçek kargo ortalaması (≥5)
+     *     Barem dışı paket: aynı kargo firması + aynı desideki barem dışı paketlerin gerçek kargo ortalaması (≥5)
+     *  2) Aynı ürünün aynı adetle tek kalem gönderildiği siparişlerin gerçek kargo ortalaması (≥3)
+     *  3) Trendyol tarifesi (barem tablosu / desi tarifesi) + %20 KDV
+     *  4) Mağaza kuralı
+     */
+    private function learnedShipping(array $order, array $lines, array $rules): array
+    {
+        $sid = (int)$order['store_id']; $date = (string)$order['order_date'];
+        $desi = isset($order['cargo_desi']) && $order['cargo_desi'] !== null ? (int)$order['cargo_desi'] : null;
+        $provider = $order['cargo_provider'] ?? null;
+        $live = array_values(array_filter($lines, fn($l) => (int)$l['qty'] > (int)$l['cancelled_qty']));
+        if (!$live) return $rules;
+        $pkgEx = 0;
+        foreach ($live as $l) {
+            $q = (int)$l['qty'] - (int)$l['cancelled_qty'];
+            $net = (int)$l['unit_price'] * $q - Money::mulDiv((int)$l['seller_discount'], $q, (int)$l['qty']);
+            $pkgEx += Money::exVat($net, (int)$l['vat_bp']);
+        }
+        $band = TrendyolCargoTariff::baremBand($pkgEx);
+        $set = function (int $incl, string $note) use (&$rules) { $rules['shipping_estimate'] = $incl; $rules['shipping_estimate_note'] = $note; return $rules; };
+
+        // 1) aynı barem aralığı / aynı desi — gerçek fatura kalemleri
+        if ($band > 0 || $desi) {
+            [$lo, $hi] = $band > 0 ? [$band === 1 ? 0 : TrendyolCargoTariff::BAREM_LIMITS[0], TrendyolCargoTariff::BAREM_LIMITS[$band - 1]] : [TrendyolCargoTariff::BAREM_LIMITS[1], PHP_INT_MAX];
+            $key = "b|$sid|$band|" . ($band ? '' : $desi) . '|' . $provider . '|' . substr($date, 0, 10);
+            if (!array_key_exists($key, $this->shipCache)) {
+                $r = $this->db()->one("SELECT COUNT(*) n, ROUND(AVG(-t.amount)) a FROM fin_transactions t
+                    JOIN (SELECT o.id, " . self::PKG_EX_VAT_SQL . " ex FROM orders o JOIN order_lines l ON l.order_id=o.id AND l.qty > l.cancelled_qty
+                          WHERE o.store_id=? AND o.cargo_provider <=> ? AND o.order_date >= DATE_SUB(?, INTERVAL 90 DAY) AND o.order_date <= ?
+                          GROUP BY o.id HAVING ex >= ? AND ex < ?) b ON b.id=t.order_id
+                    WHERE t.source='trendyol.cargo_item' AND t.type='SHIPPING'" . ($band ? '' : ' AND t.cargo_desi=?'),
+                    array_merge([$sid, $provider, $date, $date, $lo, $hi], $band ? [] : [$desi]));
+                $this->shipCache[$key] = $r && (int)$r['n'] >= 5 ? [(int)$r['a'], (int)$r['n']] : null;
+            }
+            if ($c = $this->shipCache[$key]) return $set($c[0], $band > 0
+                ? "Tahmini kargo: aynı barem aralığındaki (" . ($band === 1 ? '0–199,99' : '200–349,99') . " TL, KDV hariç) son 90 gün {$c[1]} gönderinin gerçek kargo ortalaması"
+                : "Tahmini kargo: $desi desi gönderilerin son 90 gün {$c[1]} gerçek kargo faturası kaleminin ortalaması");
+        }
+
+        // 2) aynı ürün + adet
+        $pids = array_values(array_unique(array_map(fn($l) => (int)$l['product_id'], $live)));
+        if (count($pids) === 1 && $pids[0]) {
+            $pid = $pids[0]; $qty = array_sum(array_map(fn($l) => (int)$l['qty'] - (int)$l['cancelled_qty'], $live));
+            $key = "p|$sid|$pid|$qty";
+            if (!array_key_exists($key, $this->shipCache)) {
+                $r = $this->db()->one("SELECT COUNT(*) n, ROUND(AVG(-t.amount)) a FROM fin_transactions t
+                    JOIN (SELECT o.id FROM orders o JOIN order_lines l ON l.order_id=o.id
+                          WHERE o.store_id=? AND o.order_date >= DATE_SUB(?, INTERVAL 90 DAY) AND o.order_date <= ?
+                          GROUP BY o.id HAVING COUNT(*)=1 AND MAX(l.product_id)=? AND SUM(l.qty - l.cancelled_qty)=?) so ON so.id=t.order_id
+                    WHERE t.source='trendyol.cargo_item' AND t.type='SHIPPING'", [$sid, $date, $date, $pid, $qty]);
+                $this->shipCache[$key] = $r && (int)$r['n'] >= 3 ? [(int)$r['a'], (int)$r['n']] : null;
+            }
+            if ($c = $this->shipCache[$key]) return $set($c[0], "Tahmini kargo: bu ürünün ($qty adet) son 90 gündeki {$c[1]} gerçek kargo faturası kaleminin ortalaması");
+        }
+
+        // 3) Trendyol tarifesi
+        if (($order['marketplace'] ?? '') === 'trendyol' && ($p = TrendyolCargoTariff::price(TrendyolCargoTariff::carrier($provider), $date, $band, $desi)))
+            return $set(Money::incVat($p[0], 2000), "Tahmini kargo: {$p[1]}, KDV dahil");
+
+        return $rules;
     }
 
     private function listingCommission(int $storeId, array $line): ?int

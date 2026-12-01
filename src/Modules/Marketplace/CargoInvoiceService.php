@@ -57,7 +57,7 @@ final class CargoInvoiceService
                     vatIncluded: true, vatBp: 2000, orderNumber: (string)$x['orderNumber'],
                     description: mb_substr(($x['shipmentPackageType'] ?? 'Kargo') . (isset($x['desi']) ? ' · ' . $x['desi'] . ' desi' : '') . ' · fatura ' . $inv['external_id'], 0, 500),
                     dueDate: $inv['due_date'], paymentDate: $inv['payment_date'], paymentRef: $inv['payment_ref'], isPaid: (bool)$inv['is_paid'], needsReview: $review,
-                    raw: $x, rawSource: 'trendyol.cargo_item', rawId: $inv['external_id'] . ':' . ($x['parcelUniqueId'] ?? ''));
+                    raw: $x, rawSource: 'trendyol.cargo_item', cargoDesi: is_numeric($x['desi'] ?? null) ? (int)ceil((float)$x['desi']) : null, rawId: $inv['external_id'] . ':' . ($x['parcelUniqueId'] ?? ''));
             }
             $ing = new IngestService($this->store, 'api', $this->db);
             $ing->ingestTransactions($txs); $ing->finish();
