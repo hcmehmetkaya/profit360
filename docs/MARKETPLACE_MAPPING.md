@@ -89,3 +89,9 @@ hatalarında 4 deneme, üstel bekleme (1,2 sn → …, `Retry-After`'a uyar), ma
 - Dönem blokları: `Tarih aralığı (3 Gün)` ve `Tarih aralığı (4 Gün)`, her birinin ardından 4 × `N.KOMİSYON` (başlıklar tekrar ettiği için konumla okunur). Boş blok = o dönem yok.
 - `KOMİSYONA ESAS FİYAT` = `Müşterinin Gördüğü Güncel Fiyat` (TSF − sepette indirim vb.); aralık sınırları bu fiyat içindir. `GÜNCEL TSF` satıcının girdiği satış fiyatı.
 - Satıcının dolduracağı sütunlar (`YENİ TSF (FİYAT GÜNCELLE)`, `Tarife Seçimi`) dışa aktarımda boş; geri yükleme biçimi doğrulanmadığı için Profit360 bu dosyayı üretmez.
+
+
+## Trendyol "Avantajlı Ürün Etiketleri" Excel'i (HİKWO, 01.12.2026 dışa aktarımı ile doğrulandı)
+- Sayfa: `YıldızlıÜrünEtiketleri`, 22 sütun. Tutarlar virgüllü metin ("185,07").
+- `1 YILDIZ ÜST/ALT FİYAT` (Avantaj), `2 YILDIZ ÜST/ALT FİYAT` (Çok Avantaj), `3 YILDIZ ÜST FİYAT` (Süper Avantaj: bu ve altı). Sınırlar müşterinin gördüğü fiyat içindir.
+- `KOMİSYON TARİFESİ` Var/Yok. Dosyada komisyon oranı ve dönem YOK; Trendyol ekranındaki yıldız komisyonları ürünün komisyon tarifesi aralıklarıyla aynıdır (Taş Mix: %14,5 / %12,9 / %11,4 = tarife 2./3./4. aralık).

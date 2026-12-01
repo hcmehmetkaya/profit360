@@ -99,4 +99,44 @@ final class CommissionTariffTest extends ApiTestCase
             $this->assertNull($db->one("SELECT * FROM alerts WHERE rule='promo_tariff_expired' AND status='open'"));
         });
     }
+
+    private const ADV_HEAD = ['ÜRÜN İSMİ', 'BARKOD', 'BEDEN', 'MODEL KODU', 'KATEGORİ', 'MARKA', 'STOK', 'KOMİSYON TARİFESİ', '1 YILDIZ ÜST FİYAT', '1 YILDIZ ALT FİYAT',
+        '2 YILDIZ ÜST FİYAT', '2 YILDIZ ALT FİYAT', '3 YILDIZ ÜST FİYAT', 'MÜŞTERİNİN GÖRDÜĞÜ FİYAT', 'TRENDYOL SATIŞ FİYATI', 'Müşterinin Gördüğü Güncel Fiyat',
+        'Plus Müşterinin Gördüğü Fiyat', 'Güncel Uygulanan Promosyonlar', 'YENİ TSF (FİYAT GÜNCELLE)', 'Tarife Sonuna Kadar Uygula', 'EXTERNAL ID', 'TARİFE GRUBU'];
+
+    public function testAdvantageLabelUsesCommissionTariffTiers(): void
+    {
+        $s = $this->browser();
+        $j = $this->register($s, 'avantaj@test.test', 'Avantaj');
+        $this->inTenant($j['company_id'], function (Db $db) {
+            $now = date('Y-m-d H:i:s');
+            $db->insert('stores', ['marketplace' => 'trendyol', 'name' => 'TY', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now,
+                'rules' => ['commission_bp' => 1900, 'shipping_estimate' => 7500, 'service_fee_estimate' => 1319, 'packaging_per_order' => 1500]]);
+            foreach (['BAR-1', 'BAR-2'] as $b) $db->insert('products', ['sku' => $b, 'barcode' => $b, 'name' => $b, 'vat_bp' => 2000, 'current_cost' => 5000, 'created_at' => $now, 'updated_at' => $now]);
+            CommissionTariffService::import(['tmp_name' => self::file([self::row('BAR-1', 'Taş Mix')]), 'name' => 'k.xlsx', 'error' => 0], null, null);   // yalnız BAR-1'in tarifesi var
+            $cols = []; foreach (self::ADV_HEAD as $i => $h) $cols[] = ['key' => "c$i", 'label' => $h];
+            $row = fn(string $b, string $tar) => ['c0' => $b, 'c1' => $b, 'c3' => 'M', 'c6' => '100', 'c7' => $tar, 'c8' => '185,07', 'c9' => '174,53', 'c10' => '174,52', 'c11' => '165,07',
+                'c12' => '165,06', 'c13' => '260,30', 'c14' => '274,00', 'c19' => 'Hayır'];
+            $path = tempnam(sys_get_temp_dir(), 'adv') . '.xlsx';
+            file_put_contents($path, Spreadsheet::xlsx($cols, [$row('BAR-1', 'Var'), $row('BAR-2', 'Yok')], 'YıldızlıÜrünEtiketleri'));
+            $r = CommissionTariffService::import(['tmp_name' => $path, 'name' => 'avantaj.xlsx', 'error' => 0], null, null);
+            $this->assertSame(['advantage_label', 2, 2], [$r['kind'], $r['rows'], $r['matched']]);
+
+            $a = CommissionTariffService::analysis(null, null, 'advantage_label');
+            $this->assertSame('advantage_label', $a['kind']);
+            $o = array_column($a['data'][0]['tariffs'][0]['options'], null, 'n');
+            $this->assertSame([0, 1, 2, 3], array_keys($o));                        // etiketsiz (mevcut) + 3 yıldız
+            $this->assertTrue($o[0]['is_current']);
+            $this->assertSame(['260.30', '185.07', '174.52', '165.06'], [$o[0]['price'], $o[1]['price'], $o[2]['price'], $o[3]['price']]);
+            // komisyon: yüklenen tarifenin aralığından (260,30 → %18; 185,07 → 2. aralık %14,5; 165,06 → 4. aralık %11,4)
+            $this->assertSame(['18.00', '14.50', '12.90', '11.40'], [$o[0]['commission_pct'], $o[1]['commission_pct'], $o[2]['commission_pct'], $o[3]['commission_pct']]);
+            $this->assertSame('tariff', $o[1]['commission_basis']);
+            $this->assertNotNull($o[1]['profit']);
+            // tarifesi olmayan ürün: güncel komisyon (mağaza kuralı %19) varsayılır ve etiketlenir
+            $o2 = array_column($a['data'][1]['tariffs'][0]['options'], null, 'n');
+            $this->assertSame(['19.00', 'current'], [$o2[3]['commission_pct'], $o2[3]['commission_basis']]);
+            // komisyon tarifesi analizi ayrı kalır
+            $this->assertSame('commission_tariff', CommissionTariffService::analysis(null)['kind']);
+        });
+    }
 }

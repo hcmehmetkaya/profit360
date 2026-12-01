@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.7.2] — 2026-12-01 · Avantajlı Ürün Etiketi analizi
+- **Promosyon Kârlılığı → Avantajlı Ürün Etiketi** sekmesi: Trendyol "Avantajlı Ürün Etiketleri" Excel'i (sayfa "YıldızlıÜrünEtiketleri", 22 sütun; HİKWO 01.12.2026 dışa aktarımıyla doğrulandı) yüklenir. Her ürün için etiketsiz mevcut fiyat ve Avantaj ★ / Çok Avantaj ★★ / Süper Avantaj ★★★ fiyatlarında gerçek birim kâr.
+- Bu Excel'de komisyon yoktur: yıldız fiyatının komisyonu aynı ürünün yüklenmiş Ürün Komisyon Tarifesi'ndeki aralıktan bulunur (Trendyol ekranındaki oranlarla aynı). Tarifesi olmayan üründe güncel komisyonun değişmediği varsayılır ve "güncel komisyon" diye etiketlenir.
+- Tek yükleme ucu `POST /promotions/import`: dosya türü başlıklardan tanınır. Analiz: `GET /promotions/analysis?kind=commission_tariff|advantage_label`.
+
 ## [0.7.1] — 2026-12-01 · Tarife geçerlilik süresi ve uyarısı
 - Komisyon tarifesi Excel'indeki dönem metninden ("29 Kasım 08.00-3 Aralık 07.59") geçerlilik aralığı çıkarılır (yıl geçişi dahil). Promosyon Kârlılığı ekranında "Tarife geçerli: …" ya da süresi dolduysa uyarı bandı gösterilir.
 - **Yeni uyarı kuralı `promo_tariff_expired`:** mağazanın son yüklenen tarifesinin dönemi bitince "yenisini yükleyin" uyarısı (Bildirimler, Genel Bakış öncelikli aksiyonlar); yeni tarife yüklenince kendiliğinden çözülür. Uyarı ayarlarından kapatılabilir.

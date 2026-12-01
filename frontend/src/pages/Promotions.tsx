@@ -6,18 +6,20 @@ import { useAuth } from '@/auth/AuthContext';
 import { Money } from '@/components/finance';
 import { useToast } from '@/components/overlay';
 import { EmptyState, ErrorState, FormError, LockedFeature } from '@/components/states';
-import { Badge, Button, Card, CardHeader, PageHeader, SkeletonRows } from '@/components/ui';
+import { Badge, Button, Card, CardHeader, PageHeader, SkeletonRows, Tabs } from '@/components/ui';
+import { useUrlState } from '@/lib/filters';
 import { t, f } from '@/i18n';
 import { cx, fmt, num } from '@/lib/format';
 
-type Opt = { n: number; min: string | null; max: string | null; commission_pct: string; price: string; tsf_estimate: string | null; is_current: boolean; best: boolean;
+type Opt = { n: number; title?: string; commission_basis?: 'tariff' | 'current' | 'missing'; min: string | null; max: string | null; commission_pct: string; price: string; tsf_estimate: string | null; is_current: boolean; best: boolean;
   net_sales?: string; commission?: string; shipping?: string; shipping_basis?: string; shipping_note?: string; service_fee?: string; packaging?: string; unit_cost?: string;
   profit?: string; margin_pct?: string; below_target?: boolean };
 type Item = { id: number; product_id: number | null; name: string; barcode: string; model_code: string | null; category: string | null; stock: number | null; current_tsf: string | null;
   customer_price: string | null; current_commission_pct: string | null; promotions: string | null; cost_missing: boolean; unmatched: boolean; desi: number | null;
   tariffs: { label: string; days: number | null; current_tier: number | null; options: Opt[] }[] };
-type Result = { import: { id: number; file_name: string; created_at: string; rows: number; matched: number; valid_from: string | null; valid_until: string | null; expired: boolean } | null; target_margin_pct?: string; cargo_provider?: string | null;
-  summary: { items: number; matched: number; missing_cost: number; better_option: number; below_target_now: number } | null; data: Item[]; notes?: string[] };
+type Kind = 'commission_tariff' | 'advantage_label';
+type Result = { kind?: Kind; import: { id: number; file_name: string; created_at: string; rows: number; matched: number; valid_from: string | null; valid_until: string | null; expired: boolean } | null; target_margin_pct?: string; cargo_provider?: string | null;
+  has_commission_tariff?: boolean; summary: { items: number; matched: number; missing_cost: number; better_option: number; below_target_now: number } | null; data: Item[]; notes?: string[] };
 
 const PAGE = 30;
 
@@ -26,12 +28,14 @@ export default function Promotions() {
   const p = t.promotions;
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+  const u = useUrlState();
+  const kind = (u.get('kind', 'commission_tariff') as Kind);
   const [filter, setFilter] = useState<'all' | 'better' | 'below' | 'missing'>('all');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
-  const res = useApi<Result>(['promotions', 'commission-tariff'], hasFeature('pricing') ? '/promotions/commission-tariff' : null, undefined as Query | undefined, { retry: false });
-  const up = useApiMutation((file: File) => { const fd = new FormData(); fd.append('file', file); return api.upload<{ rows: number; matched: number }>('/promotions/commission-tariff/import', fd); },
-    { invalidate: [['promotions']], onSuccess: (r) => toast.success(f(p.uploaded, { n: fmt.int(r.rows), m: fmt.int(r.matched) })) });
+  const res = useApi<Result>(['promotions', 'analysis', kind], hasFeature('pricing') ? '/promotions/analysis' : null, { kind } as Query, { retry: false });
+  const up = useApiMutation((file: File) => { const fd = new FormData(); fd.append('file', file); return api.upload<{ rows: number; matched: number; kind: Kind; kind_label: string }>('/promotions/import', fd); },
+    { invalidate: [['promotions']], onSuccess: (r) => { toast.success(f(p.uploaded, { k: r.kind_label, n: fmt.int(r.rows), m: fmt.int(r.matched) })); u.set({ kind: r.kind }); setFilter('all'); setLimit(PAGE); } });
 
   const rows = useMemo(() => {
     const all = res.data?.data ?? [];
@@ -53,11 +57,15 @@ export default function Promotions() {
   return (
     <div>
       <PageHeader title={p.title} subtitle={p.subtitle} />
+      <Tabs<Kind> className="mb-4" value={kind} onChange={(v) => { u.set({ kind: v }); setFilter('all'); setLimit(PAGE); }} tabs={[
+        { value: 'commission_tariff', label: p.kinds.commission_tariff }, { value: 'advantage_label', label: p.kinds.advantage_label },
+      ]} />
       <Card className="mb-5">
         <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
           <div className="flex-1">
-            <div className="flex items-center gap-2 text-[15px] font-semibold"><FileSpreadsheet className="h-4 w-4 text-accent" />{p.uploadTitle}</div>
-            <p className="mt-1 text-[13px] text-muted">{p.uploadHelp}</p>
+            <div className="flex items-center gap-2 text-[15px] font-semibold"><FileSpreadsheet className="h-4 w-4 text-accent" />{p.kinds[kind]}</div>
+            <p className="mt-1 text-[13px] text-muted">{p.uploadHelpKind[kind]}</p>
+            {kind === 'advantage_label' && d?.import && d.has_commission_tariff === false && <p className="mt-2 text-xs text-warn">{p.needTariffFirst}</p>}
             {d?.import?.valid_until && (
               <p className={cx('mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium', d.import.expired ? 'bg-warn-soft text-warn' : 'bg-gain-soft text-gain')}>
                 {d.import.expired ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -73,7 +81,7 @@ export default function Promotions() {
       </Card>
 
       {res.isLoading ? <SkeletonRows rows={6} /> : res.isError ? <Card><ErrorState error={res.error} onRetry={() => res.refetch()} /></Card> : !d?.import ? (
-        <Card><EmptyState icon={<BadgePercent className="h-6 w-6" />} title={p.emptyTitle} body={p.emptyBody} /></Card>
+        <Card><EmptyState icon={<BadgePercent className="h-6 w-6" />} title={f(p.emptyTitle, { k: p.kinds[kind] })} body={p.uploadHelpKind[kind]} /></Card>
       ) : (
         <>
           {s && (
@@ -121,13 +129,13 @@ function ItemCard({ it }: { it: Item }) {
           {set.options.map((o) => (
             <div key={o.n} className={cx('relative rounded-xl border p-3 text-[13px]', o.best ? 'border-gain/60 bg-gain-soft/40' : o.is_current ? 'border-accent/60' : 'border-line')}>
               <div className="flex flex-wrap items-center justify-between gap-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">{f(p.tier, { n: o.n })}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">{o.title ?? f(p.tier, { n: o.n })}</span>
                 <span className="flex flex-wrap gap-1">{o.is_current && <Badge tone="accent">{p.current}</Badge>}{o.best && <Badge tone="green" icon={<Star className="h-3 w-3" />}>{p.best}</Badge>}</span>
               </div>
-              <div className="mt-1 text-[11px] text-muted">{o.max === null ? f(p.andAbove, { v: fmt.money(o.min) }) : o.min === null ? f(p.andBelow, { v: fmt.money(o.max) }) : `${fmt.money(o.min)} – ${fmt.money(o.max)}`}</div>
+              <div className="mt-1 text-[11px] text-muted">{o.min === null && o.max === null ? p.noLabel : o.max === null ? f(p.andAbove, { v: fmt.money(o.min) }) : o.min === null ? f(p.andBelow, { v: fmt.money(o.max) }) : `${fmt.money(o.min)} – ${fmt.money(o.max)}`}</div>
               <div className="mt-1.5 text-base font-semibold tabular text-ink"><Money value={o.price} /></div>
-              <div className="text-[11px] text-muted">{p.commission} <span className="font-semibold text-ink">%{Number(o.commission_pct).toLocaleString('tr-TR')}</span>{o.tsf_estimate && !o.is_current && <> · {p.tsf} ≈ <Money value={o.tsf_estimate} /></>}</div>
-              {o.profit === undefined ? <div className="mt-2 text-xs text-warn">{it.unmatched ? p.needMatch : p.needCost}</div> : (
+              <div className="text-[11px] text-muted">{p.commission} <span className="font-semibold text-ink">{o.commission_pct === null ? '—' : `%${Number(o.commission_pct).toLocaleString('tr-TR')}`}</span>{o.commission_basis === 'current' && <span className="text-faint"> ({p.currentCommission})</span>}{o.tsf_estimate && !o.is_current && <> · {p.tsf} ≈ <Money value={o.tsf_estimate} /></>}</div>
+              {o.profit === undefined ? <div className="mt-2 text-xs text-warn">{it.unmatched ? p.needMatch : o.commission_pct === null ? p.needCommission : p.needCost}</div> : (
                 <div className={cx('mt-2 rounded-lg px-2 py-1.5 text-xs', num(o.profit)! < 0 ? 'bg-loss-soft text-loss' : o.below_target ? 'bg-warn-soft text-warn' : 'bg-gain-soft text-gain')}
                   title={`${p.breakdown}: ${p.net} ${fmt.money(o.net_sales)} − ${p.commission} ${fmt.money(o.commission)} − ${p.shipping} ${fmt.money(o.shipping)} − ${p.service} ${fmt.money(o.service_fee)} − ${p.packaging} ${fmt.money(o.packaging)} − ${p.cost} ${fmt.money(o.unit_cost)}\n${o.shipping_note ?? ''}`}>
                   <span className="font-semibold tabular"><Money value={o.profit} /></span> {p.profit} · %{Number(o.margin_pct).toLocaleString('tr-TR')}

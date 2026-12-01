@@ -196,4 +196,6 @@ Bkz. `docs/INTEGRATION_KOBIFIX360.md`.
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | POST | /promotions/commission-tariff/import | multipart `file` (Trendyol Ürün Komisyon Tarifeleri .xlsx), isteğe bağlı `store_id` (tek Trendyol mağazasında otomatik). Yanıt: `import_id, rows, matched, warnings` |
+| POST | /promotions/import | aynı, dosya türü (komisyon tarifesi / avantajlı etiket) başlıklardan tanınır |
+| GET | /promotions/analysis | `kind=commission_tariff|advantage_label`; yapı aşağıdakiyle aynı, seçeneklerde `title`, `commission_basis` (tariff/current) |
 | GET | /promotions/commission-tariff | son yüklemenin analizi (`store_id`, `import_id` isteğe bağlı): ürün başına dönemler → 4 aralık seçeneği (fiyat, komisyon, kâr dökümü, `best`, `is_current`, `below_target`) |

@@ -59,11 +59,57 @@ final class CommissionTariffService
         return [date('Y-m-d H:i:s', $best), date('Y-m-d H:i:s', $end)];
     }
 
-    /** Dosyayı ayrıştırır (saf). @return array{items: array, warnings: string[]} */
+    public const KINDS = ['commission_tariff' => 'Ürün Komisyon Tarifesi', 'advantage_label' => 'Avantajlı Ürün Etiketi'];
+    private const ADV_REQUIRED = ['urun ismi', 'barkod', '1 yildiz ust fiyat', '1 yildiz alt fiyat', '2 yildiz ust fiyat', '2 yildiz alt fiyat', '3 yildiz ust fiyat',
+        'musterinin gordugu fiyat', 'trendyol satis fiyati'];
+
+    /** Dosya türünü başlıklardan tanır ve ayrıştırır (saf). @return array{kind: string, items: array, warnings: string[]} */
     public static function parse(array $rows): array
     {
         if (!$rows) throw HttpError::validation(['file' => 'Dosya boş.']);
         $head = array_map(fn($h) => self::norm((string)$h), $rows[0]);
+        if (in_array('1 yildiz ust fiyat', $head, true)) return ['kind' => 'advantage_label'] + self::parseAdvantage($rows, $head);
+        return ['kind' => 'commission_tariff'] + self::parseCommission($rows, $head);
+    }
+
+    /**
+     * Trendyol "Avantajlı Ürün Etiketleri" Excel'i (sayfa "YıldızlıÜrünEtiketleri", 22 sütun; HİKWO 01.12.2026 dışa aktarımıyla doğrulandı).
+     * Yıldız aralıkları müşterinin gördüğü fiyat içindir: 1 yıldız (Avantaj) [alt, üst], 2 yıldız (Çok Avantaj) [alt, üst], 3 yıldız (Süper Avantaj) ≤ üst.
+     * Dosyada komisyon ve dönem YOKTUR; komisyon aynı ürünün yüklenmiş komisyon tarifesinden bulunur.
+     */
+    private static function parseAdvantage(array $rows, array $head): array
+    {
+        $col = []; foreach ($head as $i => $h) if (!isset($col[$h])) $col[$h] = $i;
+        $missing = array_values(array_filter(self::ADV_REQUIRED, fn($k) => !isset($col[$k])));
+        if ($missing) throw HttpError::validation(['file' => "Avantajlı Ürün Etiketleri Excel'inde beklenen sütunlar yok: " . implode(', ', $missing) . '.']);
+        $num = function ($v): ?int {   // "1.026,00" / "185,07" / 185.07
+            $v = str_replace(' ', '', trim((string)$v));
+            if ($v === '') return null;
+            if (str_contains($v, ',')) $v = str_replace(',', '.', str_replace('.', '', $v));
+            return Money::parse($v);
+        };
+        $items = []; $warnings = [];
+        foreach (array_slice($rows, 1) as $ri => $r) {
+            $g = fn(string $k) => isset($col[$k]) ? trim((string)($r[$col[$k]] ?? '')) : '';
+            if ($g('barkod') === '' && $g('urun ismi') === '') continue;
+            $tiers = [
+                ['n' => 1, 'name' => 'Avantaj', 'min' => $num($g('1 yildiz alt fiyat')), 'max' => $num($g('1 yildiz ust fiyat'))],
+                ['n' => 2, 'name' => 'Çok Avantaj', 'min' => $num($g('2 yildiz alt fiyat')), 'max' => $num($g('2 yildiz ust fiyat'))],
+                ['n' => 3, 'name' => 'Süper Avantaj', 'min' => null, 'max' => $num($g('3 yildiz ust fiyat'))],
+            ];
+            if ($tiers[0]['max'] === null || $tiers[2]['max'] === null) { $warnings[] = 'Satır ' . ($ri + 2) . ': yıldız fiyatları eksik, atlandı.'; continue; }
+            $items[] = ['barcode' => $g('barkod'), 'seller_sku' => null, 'model_code' => $g('model kodu') ?: null, 'name' => mb_substr($g('urun ismi'), 0, 400),
+                'category' => $g('kategori') ?: null, 'brand' => $g('marka') ?: null, 'stock' => $g('stok') === '' ? null : (int)round((float)$g('stok')),
+                'current_tsf' => $num($g('trendyol satis fiyati')), 'customer_price' => $num($g('musterinin gordugu fiyat')), 'current_commission_bp' => null,
+                'promotions' => $g('guncel uygulanan promosyonlar') ?: null,
+                'tariffs' => [['label' => 'Avantajlı Ürün Etiketi', 'days' => null, 'has_commission_tariff' => mb_strtolower($g('komisyon tarifesi')) === 'var', 'tiers' => $tiers]]];
+        }
+        if (!$items) throw HttpError::validation(['file' => 'Dosyada geçerli ürün satırı bulunamadı.']);
+        return ['items' => $items, 'warnings' => $warnings];
+    }
+
+    private static function parseCommission(array $rows, array $head): array
+    {
         $col = [];
         foreach ($head as $i => $h) if (!isset($col[$h])) $col[$h] = $i;
         $missing = array_values(array_filter(self::REQUIRED, fn($k) => !isset($col[$k])));
@@ -121,7 +167,7 @@ final class CommissionTariffService
             $from = $from === null || $p[0] < $from ? $p[0] : $from; $until = $until === null || $p[1] > $until ? $p[1] : $until;
         }
         $res = $db->tx(function (Db $db) use ($parsed, $sid, $name, $userId, $now, $from, $until) {
-            $iid = $db->insert('promo_imports', ['store_id' => $sid, 'kind' => 'commission_tariff', 'file_name' => mb_substr($name, 0, 255), 'rows_total' => count($parsed['items']),
+            $iid = $db->insert('promo_imports', ['store_id' => $sid, 'kind' => $parsed['kind'], 'file_name' => mb_substr($name, 0, 255), 'rows_total' => count($parsed['items']),
                 'valid_from' => $from, 'valid_until' => $until, 'created_by' => $userId, 'created_at' => $now]);
             $matched = 0;
             foreach ($parsed['items'] as $it) {
@@ -133,9 +179,9 @@ final class CommissionTariffService
                     'tariffs' => json_encode($it['tariffs'], JSON_UNESCAPED_UNICODE), 'created_at' => $now]);
             }
             $db->q("UPDATE promo_imports SET rows_matched=? WHERE id=?", [$matched, $iid]);
-            return ['import_id' => $iid, 'rows' => count($parsed['items']), 'matched' => $matched, 'valid_until' => $until];
+            return ['import_id' => $iid, 'kind' => $parsed['kind'], 'kind_label' => self::KINDS[$parsed['kind']], 'rows' => count($parsed['items']), 'matched' => $matched, 'valid_until' => $until];
         });
-        Audit::log('promotions.commission_tariff.imported', "store:$sid", $res);
+        Audit::log('promotions.' . $parsed['kind'] . '.imported', "store:$sid", $res);
         return $res + ['warnings' => array_slice($parsed['warnings'], 0, 20)];
     }
 
@@ -167,11 +213,12 @@ final class CommissionTariffService
     }
 
     /** Son içe aktarılan tarifenin analizi. */
-    public static function analysis(mixed $storeId, ?int $importId = null): array
+    public static function analysis(mixed $storeId, ?int $importId = null, string $kind = 'commission_tariff'): array
     {
+        if (!isset(self::KINDS[$kind])) throw HttpError::validation(['kind' => 'Geçerli değerler: ' . implode(', ', array_keys(self::KINDS)) . '.']);
         $db = Database::tenant();
-        $imp = $importId ? $db->one("SELECT * FROM promo_imports WHERE id=? AND kind='commission_tariff'", [$importId])
-            : $db->one("SELECT * FROM promo_imports WHERE kind='commission_tariff'" . ($storeId ? ' AND store_id=' . (int)$storeId : '') . " ORDER BY id DESC LIMIT 1");
+        $imp = $importId ? $db->one("SELECT * FROM promo_imports WHERE id=? AND kind=?", [$importId, $kind])
+            : $db->one("SELECT * FROM promo_imports WHERE kind=?" . ($storeId ? ' AND store_id=' . (int)$storeId : '') . " ORDER BY id DESC LIMIT 1", [$kind]);
         if (!$imp) return ['import' => null, 'data' => [], 'summary' => null];
         $sid = (int)$imp['store_id'];
         $rules = (new ProfitService($db))->rulesFor($sid);
@@ -180,6 +227,15 @@ final class CommissionTariffService
         $provider = $db->val("SELECT cargo_provider FROM orders WHERE store_id=? AND cargo_provider IS NOT NULL AND order_date > NOW() - INTERVAL 90 DAY GROUP BY cargo_provider ORDER BY COUNT(*) DESC LIMIT 1", [$sid]);
         $desi = self::productDesi($db, $sid, array_values(array_filter(array_map(fn($i) => $i['product_id'] ? (int)$i['product_id'] : null, $items))));
         $est = new CargoEstimator($db); $engine = new PricingEngine(); $today = date('Y-m-d');
+        // avantajlı etiket: komisyon aynı ürünün son komisyon tarifesinden (aralık), yoksa güncel komisyondan
+        $commTiers = []; $commNow = [];
+        if ($kind === 'advantage_label') {
+            $ct = $db->val("SELECT id FROM promo_imports WHERE kind='commission_tariff' AND store_id=? ORDER BY id DESC LIMIT 1", [$sid]);
+            if ($ct) foreach ($db->all("SELECT barcode, tariffs, current_commission_bp FROM promo_tariff_items WHERE import_id=?", [$ct]) as $c) {
+                $commTiers[$c['barcode']] = (json_decode((string)$c['tariffs'], true) ?: [])[0]['tiers'] ?? [];
+                if ($c['current_commission_bp'] !== null) $commNow[$c['barcode']] = (int)$c['current_commission_bp'];
+            }
+        }
         $out = []; $sum = ['items' => count($items), 'matched' => 0, 'missing_cost' => 0, 'better_option' => 0, 'below_target_now' => 0];
         foreach ($items as $it) {
             $tariffs = json_decode((string)$it['tariffs'], true) ?: [];
@@ -195,16 +251,32 @@ final class CommissionTariffService
             foreach ($tariffs as $t) {
                 $opts = []; $curTier = null;
                 foreach ($t['tiers'] as $tier) if ($cur !== null && ($tier['min'] === null || $cur >= $tier['min']) && ($tier['max'] === null || $cur <= $tier['max'])) $curTier = $tier['n'];
-                foreach ($t['tiers'] as $tier) {
-                    $price = match (true) {
-                        $tier['n'] === $curTier => $cur,
-                        $curTier !== null && $tier['n'] < $curTier => $tier['min'],            // daha yüksek fiyatlı aralık: o aralığa giren en düşük fiyat
-                        default => $tier['max'] ?? $tier['min'],                                 // daha düşük fiyatlı aralık: o aralıktaki en yüksek fiyat
-                    };
+                $specs = [];
+                if ($kind === 'advantage_label') {
+                    if ($curTier === null && $cur !== null) $specs[] = ['n' => 0, 'title' => 'Etiketsiz (mevcut fiyat)', 'min' => null, 'max' => null, 'price' => $cur, 'current' => true];
+                    foreach ($t['tiers'] as $tier) $specs[] = ['n' => $tier['n'], 'title' => $tier['name'] . ' ' . str_repeat('★', $tier['n']), 'min' => $tier['min'], 'max' => $tier['max'],
+                        'price' => $tier['n'] === $curTier ? $cur : ($tier['max'] ?? $tier['min']), 'current' => $tier['n'] === $curTier];
+                } else {
+                    foreach ($t['tiers'] as $tier) $specs[] = ['n' => $tier['n'], 'title' => $tier['n'] . '. aralık', 'min' => $tier['min'], 'max' => $tier['max'], 'commission_bp' => (int)$tier['commission_bp'],
+                        'price' => match (true) {
+                            $tier['n'] === $curTier => $cur,
+                            $curTier !== null && $tier['n'] < $curTier => $tier['min'],            // daha yüksek fiyatlı aralık: o aralığa giren en düşük fiyat
+                            default => $tier['max'] ?? $tier['min'],                                 // daha düşük fiyatlı aralık: o aralıktaki en yüksek fiyat
+                        }, 'current' => $tier['n'] === $curTier];
+                }
+                foreach ($specs as $sp) {
+                    $price = $sp['price'];
                     if ($price === null || $price <= 0) continue;
-                    $opt = ['n' => $tier['n'], 'min' => self::m($tier['min']), 'max' => self::m($tier['max']), 'commission_pct' => Money::bpToDecimal((int)$tier['commission_bp']),
-                        'price' => self::m($price), 'tsf_estimate' => $ratio ? self::m(intdiv($price * $ratio[1], $ratio[0])) : null, 'is_current' => $tier['n'] === $curTier];
-                    if ($cost !== null) {
+                    $cbp = $sp['commission_bp'] ?? null; $cBasis = 'tariff';
+                    if ($cbp === null) {   // avantajlı etiket
+                        foreach ($commTiers[$it['barcode']] ?? [] as $ct) if (($ct['min'] === null || $price >= $ct['min']) && ($ct['max'] === null || $price <= $ct['max'])) { $cbp = (int)$ct['commission_bp']; break; }
+                        if ($cbp === null) { $cBasis = 'current'; $cbp = $commNow[$it['barcode']] ?? self::currentCommission($db, $sid, $it['barcode'], $rules); }
+                    }
+                    $opt = ['n' => $sp['n'], 'title' => $sp['title'], 'min' => self::m($sp['min']), 'max' => self::m($sp['max']), 'commission_pct' => $cbp === null ? null : Money::bpToDecimal($cbp),
+                        'commission_basis' => $cbp === null ? 'missing' : $cBasis,
+                        'price' => self::m($price), 'tsf_estimate' => $ratio ? self::m(intdiv($price * $ratio[1], $ratio[0])) : null, 'is_current' => $sp['current']];
+                    $tier = ['commission_bp' => $cbp];
+                    if ($cost !== null && $cbp !== null) {
                         $band = TrendyolCargoTariff::baremBand(Money::exVat($price, $vat));
                         $ship = $est->expected($sid, $provider, $today, $band, $d);
                         $shipIncl = $ship['amount'] ?? (int)($rules['shipping_estimate'] ?? 0);
@@ -238,14 +310,24 @@ final class CommissionTariffService
             'import' => ['id' => (int)$imp['id'], 'store_id' => $sid, 'file_name' => $imp['file_name'], 'created_at' => $imp['created_at'], 'rows' => (int)$imp['rows_total'], 'matched' => (int)$imp['rows_matched'],
                 'valid_from' => $imp['valid_from'] ?? null, 'valid_until' => $imp['valid_until'] ?? null,
                 'expired' => !empty($imp['valid_until']) && $imp['valid_until'] < date('Y-m-d H:i:s')],
+            'kind' => $kind, 'kind_label' => self::KINDS[$kind], 'has_commission_tariff' => $kind !== 'advantage_label' || $commTiers !== [],
             'target_margin_pct' => Money::bpToDecimal($target), 'cargo_provider' => $provider, 'summary' => $sum, 'data' => $out,
             'notes' => [
                 'Fiyatlar komisyona esas fiyattır (müşterinin gördüğü, KDV dahil). "Girilecek TSF" mevcut promosyon oranıyla yaklaşık hesaplanır.',
                 'Kâr = KDV hariç satış − komisyon − kargo − hizmet bedeli − ambalaj − ürün maliyeti (birim, tek adetlik sipariş). Kargo fiyat aralığına göre (barem) gerçek faturalardan, yoksa tarifeden, yoksa mağaza kuralından.',
                 '"Birim kârı en yüksek" seçenek satış adedindeki değişimi hesaba katmaz; düşük fiyat daha çok satış getirebilir.',
                 'Bu ekran yalnız analizdir; Trendyol\'daki fiyat ve tarife seçiminiz değişmez.',
+                ...($kind === 'advantage_label' ? ['Avantajlı etiket Excel\'inde komisyon yoktur: komisyon, aynı ürünün yüklenmiş Ürün Komisyon Tarifesi\'ndeki aralıktan alınır. Tarifesi olmayan üründe güncel komisyonun değişmediği varsayılır ("güncel komisyon" etiketi).',
+                    'Etiketin görünürlük etkisi (satış artışı) hesaba katılmaz; yalnız birim kâr karşılaştırılır.'] : []),
             ],
         ];
+    }
+
+    /** Komisyon tarifesi olmayan ürünün güncel komisyonu: mağaza listesindeki oran, yoksa mağaza kuralı. */
+    private static function currentCommission(Db $db, int $sid, string $barcode, array $rules): ?int
+    {
+        $v = $db->val("SELECT commission_bp FROM product_listings WHERE store_id=? AND barcode=? AND commission_bp IS NOT NULL LIMIT 1", [$sid, $barcode]);
+        return $v !== null ? (int)$v : ($rules['commission_bp'] === null ? null : (int)$rules['commission_bp']);
     }
 
     /** Ürünün tek adetlik siparişlerinde en sık görülen paket desisi. @return array<int,int> */
