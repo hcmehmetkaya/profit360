@@ -47,6 +47,13 @@ final class CargoInvoiceTest extends ApiTestCase
             $trace = json_decode($p['trace'], true);
             $ship = array_values(array_filter($trace, fn($t) => $t['component'] === 'shipping'));
             $this->assertSame('actual', $ship[0]['basis']);
+            // pazaryeri karşılaştırması (KDV dahil): gerçek komisyon hareketi → komisyon sonrası tutar
+            $db->insert('fin_transactions', ['store_id' => $sid, 'order_id' => $oid, 'order_number' => '11678885008', 'source' => 'trendyol.settlement', 'external_id' => 'K1', 'type' => 'COMMISSION',
+                'raw_type' => 'Satış', 'amount' => -5400, 'vat_included' => 1, 'vat_bp' => 2000, 'tx_date' => '2026-11-12 00:00:00', 'created_at' => $now, 'updated_at' => $now]);
+            (new ProfitService($db))->recalculateOrders([(int)$oid]);
+            $mv = \Profit360\Modules\Orders\OrderService::detail((int)$oid)['profit']['totals']['marketplace_view'];
+            $this->assertSame(['300.00', '54.00', 'actual', '246.00'], [$mv['sales_incl_vat'], $mv['commission_incl_vat'], $mv['commission_basis'], $mv['after_commission']]);
+            $this->assertSame(bcsub('246.00', $mv['expected_payout'], 2), $mv['other_deductions_incl_vat']);
         });
     }
 

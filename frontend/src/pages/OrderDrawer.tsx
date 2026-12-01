@@ -52,6 +52,17 @@ export function OrderDrawer({ id, onClose, threshold }: { id: number; onClose: (
                   </div>
                   {num(p.withholding) ? <Row k={t.components.withholding} v={<Money value={p.withholding} />} muted /> : null}
                   {p.expected_payout !== undefined && <Row k={t.components.expected_payout} v={<Money value={p.expected_payout} />} muted />}
+                  {p.marketplace_view && (
+                    <div className="mt-4 rounded-xl border border-line p-3">
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-faint">{t.orders.detail.mpView}</div>
+                      <p className="mb-2 mt-1 text-xs text-muted">{t.orders.detail.mpViewHint}</p>
+                      <Row k={t.orders.detail.mpSales} v={<Money value={p.marketplace_view.sales_incl_vat} />} muted />
+                      <Row k={p.marketplace_view.commission_basis === 'actual' ? t.orders.detail.mpCommission : t.orders.detail.mpCommissionEst} v={<Money value={String(-Number(p.marketplace_view.commission_incl_vat))} />} muted />
+                      <Row k={t.orders.detail.mpAfterCommission} v={<Money value={p.marketplace_view.after_commission} />} strong />
+                      <Row k={t.orders.detail.mpOther} v={<Money value={String(-Number(p.marketplace_view.other_deductions_incl_vat))} />} muted />
+                      <Row k={t.orders.detail.mpPayout} v={<Money value={p.marketplace_view.expected_payout} />} strong />
+                    </div>
+                  )}
                 </dl>
                 {(p.missing.length > 0) && (
                   <div className="mx-5 mb-4 self-start rounded-xl border border-warn/30 bg-warn-soft p-4 text-sm sm:mx-0 sm:mr-5 sm:w-64">

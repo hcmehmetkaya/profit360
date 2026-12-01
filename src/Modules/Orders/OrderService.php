@@ -199,6 +199,17 @@ final class OrderService
             $totals['margin_pct'] = Fmt::pct($ex['contribution_margin_bp']);
             if ($incomplete) { $totals['contribution_profit'] = null; $totals['margin_pct'] = null; $totals['total_cost'] = null; $totals['product_cost'] = null; }
             $totals['other_costs'] = Money::toDecimal((int)$ex['service_fee'] + (int)$ex['packaging'] + (int)$ex['return_cost'] + (int)$ex['other_direct']);
+            // Pazaryeri ekranıyla karşılaştırma (KDV DAHİL): Trendyol "Net Tutar" = satış − komisyon; "Net Sipariş Tutarı" = beklenen hakediş.
+            // Komisyon: siparişe bağlı gerçek komisyon hareketleri varsa onların toplamı, yoksa motorun KDV hariç komisyonu + %20.
+            $comm = $db->one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN vat_included=1 THEN amount ELSE amount + ROUND(amount * vat_bp / 10000) END),0) s
+                FROM fin_transactions WHERE order_id=? AND type='COMMISSION'", [$id]);
+            $commIncl = (int)$comm['n'] > 0 ? -(int)$comm['s'] : Money::incVat((int)$ex['commission'], 2000);
+            $afterComm = (int)$ex['sales_incl_vat'] - $commIncl;
+            $totals['marketplace_view'] = [
+                'sales_incl_vat' => Money::toDecimal((int)$ex['sales_incl_vat']), 'commission_incl_vat' => Money::toDecimal($commIncl),
+                'commission_basis' => (int)$comm['n'] > 0 ? 'actual' : 'estimated', 'after_commission' => Money::toDecimal($afterComm),
+                'other_deductions_incl_vat' => Money::toDecimal($afterComm - (int)$ex['expected_payout']), 'expected_payout' => Money::toDecimal((int)$ex['expected_payout']),
+            ];
             $totals += ['units_sold' => (int)$ex['units_sold'], 'units_returned' => (int)$ex['units_returned'], 'units_cancelled' => (int)$ex['units_cancelled']];
             $profit = [
                 'totals' => $totals, 'status' => $ex['status'], 'status_label' => $ex['status_label'], 'profitability' => self::bucket(['profit_id' => $ex['id'], 'profit_status' => $ex['status'],

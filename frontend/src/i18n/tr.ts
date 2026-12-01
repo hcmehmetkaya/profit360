@@ -187,7 +187,10 @@ export const tr = {
     detail: {
       title: 'Sipariş {n}', summary: 'Kâr özeti', waterfall: 'Satıştan kâra', lines: 'Kalemler', movements: 'Finansal hareketler', trace: 'Hesap izi', history: 'Hesap geçmişi',
       traceHelp: 'Kârı oluşturan her kalemin nereden geldiği: gerçek hareket, tahmin, kural ya da dağıtım.', noTransactions: 'Bu sipariş için pazaryerinden henüz finans hareketi gelmedi; giderler kurallarınıza göre tahmin edildi.',
-      missing: 'Eksik bilgiler', missingCost: '{sku} için ürün maliyeti tanımlı değil', missingProduct: '{sku} bir ürünle eşleşmedi', recalc: 'Yeniden hesapla', recalcQueued: 'Yeniden hesaplama başlatıldı.',
+      missing: 'Eksik bilgiler', missingCost: '{sku} için ürün maliyeti tanımlı değil', missingProduct: '{sku} bir ürünle eşleşmedi', recalc: 'Yeniden hesapla', mpView: 'Pazaryeri ekranıyla karşılaştırma (KDV dahil)',
+      mpViewHint: 'Pazaryeri tutarları KDV dahil gösterir ve komisyonu düşer; yukarıdaki kâr hesabı KDV hariçtir. Trendyol\'da "Net Tutar" = komisyon sonrası tutar, "Net Sipariş Tutarı" = beklenen hakediş.',
+      mpSales: 'Satış (indirim sonrası)', mpCommission: 'Komisyon', mpCommissionEst: 'Komisyon (tahmini)', mpAfterCommission: 'Komisyon sonrası tutar (Trendyol: Net Tutar)',
+      mpOther: 'Kargo, hizmet bedeli ve diğer kesintiler', mpPayout: 'Beklenen hakediş (Trendyol: Net Sipariş Tutarı)', recalcQueued: 'Yeniden hesaplama başlatıldı.',
       paid: 'Ödendi', unpaid: 'Ödenmedi', due: 'Vade: {d}', needsReview: 'İnceleme gerekli', version: 'Sürüm', engine: 'Motor', computedAt: 'Hesaplandı', reasonCol: 'Neden',
       returnFix: 'İade düzeltmesi', returnedQty: 'İade adedi', resellable: 'Yeniden satılabilir', returnFixHelp: 'Pazaryerinden gelen iade bilgisini elle düzeltin. Değişiklik kayıt altına alınır ve sipariş yeniden hesaplanır.',
       line: 'Kalem', qty: 'Adet', unitPrice: 'Birim fiyat', unitCost: 'Birim maliyet', notFound: 'Sipariş bulunamadı.', addCost: 'Maliyet gir',

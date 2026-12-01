@@ -192,6 +192,7 @@ export interface OrderDetail {
   order: Partial<OrderRow> & { id: number; order_number: string; order_date: DateTimeStr; marketplace: string; store_name?: string; status_label?: string; customer_city?: string | null; package_count?: number };
   lines: OrderLine[];
   profit: (Partial<Record<'gross_sales' | 'sales_incl_vat' | 'output_vat' | 'net_sales' | 'product_cost' | 'commission' | 'shipping' | 'service_fee' | 'packaging' | 'return_cost' | 'ad_cost' | 'other_direct' | 'contribution_profit' | 'withholding' | 'expected_payout', Money>> & {
+    marketplace_view?: { sales_incl_vat: Money; commission_incl_vat: Money; commission_basis: 'actual' | 'estimated'; after_commission: Money; other_deductions_incl_vat: Money; expected_payout: Money };
     margin_pct?: Pct; status: ProfitStatus; status_label?: string; missing: string[]; flags: string[]; trace: TraceItem[]; history: ProfitHistory[]; engine_version?: string; computed_at?: DateTimeStr;
   }) | null;
   transactions: OrderTransaction[];

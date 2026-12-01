@@ -1,5 +1,8 @@
 # Değişiklik günlüğü
 
+## [0.5.14] — 2026-12-01 · Sipariş detayında pazaryeri karşılaştırması
+- Sipariş detayına KDV dahil "Pazaryeri ekranıyla karşılaştırma" bloğu: satış (indirim sonrası) − komisyon = komisyon sonrası tutar (Trendyol "Net Tutar") − kargo, hizmet bedeli ve diğer kesintiler = beklenen hakediş (Trendyol "Net Sipariş Tutarı"). Komisyon gerçek komisyon hareketlerinden, yoksa tahminden (etiketli). Kâr hesabı KDV hariç kalır; blok yalnız karşılaştırma içindir.
+
 ## [0.5.13] — 2026-12-01 · Kargo tahmini: en sık gerçek tutar
 - Faturası gelmemiş siparişte kargo tahmini aynı kargo firması + aynı barem aralığı + **aynı desi** gönderilerin son 90 gün gerçek faturalarında **en sık görülen** tutardır (yoksa yalnız aynı barem aralığı). 0.5.12 ortalama alıyor ve desileri karıştırıyordu: HİKWO 200–349,99 TL / 5 desi PTT'de 150 gönderinin çoğu 90,49 (barem), bir kısmı 132,73 (tam tarife); 10–20 desi gönderiler ortalamayı 115,93'e çıkarıyordu. Sipariş 11867290381 için Trendyol 90,49.
 
