@@ -10,7 +10,7 @@ Durum: ✅ tamam · ◐ kısmen · ⏳ kullanıcı/sunucu adımı bekliyor · �
 - [x] `bash bin/build-release.sh <sürüm>` içerik denetiminden geçti (config/test/dev bağımlılığı/sır yok), `MANIFEST.json`, `SHA256SUMS`, `.zip.sha256`
 - [x] CHANGELOG, TEST_REPORT, DEPLOYMENT, PROJECT_STATUS güncel
 
-## Faz 1 — V0.8.1 Staging stabilizasyonu
+## Faz 1 — V0.8.1 Staging stabilizasyonu — ✅ KABUL (02.12.2026, staging 0.8.1.1)
 | Madde | Durum |
 |---|---|
 | Kaynak kod ve sürüm geçmişi incelendi | ✅ |
@@ -21,7 +21,7 @@ Durum: ✅ tamam · ◐ kısmen · ⏳ kullanıcı/sunucu adımı bekliyor · �
 | Frontend/backend hata taraması | ✅ 48 + 13 ekran |
 | Staging'de kurulu sürüm doğrulaması | ✅ 0.8.0 → 0.8.1 |
 | Staging güncellemesi (onaylı) | ✅ 02.12.2026 01:04 |
-| Buybox gerçek API doğrulaması | ✅ probe 175 barkod; buyboxPrice = müşteri fiyatı bulgusu 0.8.1.1'de düzeltildi; panel ⏳ |
+| Buybox gerçek API doğrulaması | ✅ probe 175 barkod; 0.8.1.1 panelde doğrulandı |
 | Promosyon ekranları gerçek dosyalarla | ✅ staging panelinde 3 sekme doğrulandı |
 | Sunucu sağlık raporu (doctor) | ✅ sorun yok |
 

@@ -1,6 +1,6 @@
 # PROFIT360 — Proje durumu
 
-**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.1-staging · **Staging'de teyitli:** 0.6.0 · **Sonraki:** V0.9.0 Release Candidate
+**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.1.1-staging · **Staging'de teyitli:** 0.8.1.1 · **Sonraki:** V0.9.0 Release Candidate
 
 > Güncel özet rapor: `docs/reports/PROFIT360_Proje_Raporu_2026-12-02.pdf` (sürüm geçmişi, HİKWO bulguları, kabul durumu, sonraki aşama).
 
@@ -9,8 +9,8 @@ Kural: yeni modül yok; mimari değişmez; finansal doğruluk korunur; canlı su
 
 | Faz | Sürüm | Durum |
 |---|---|---|
-| 1 Staging stabilizasyonu | 0.8.1 | ✅ yerel işler tamam · ⏳ sunucu adımları kullanıcıda (`docs/STAGING_ACCEPTANCE_0.8.1.md`) |
-| 2 Veri bütünlüğü | 0.8.2 | ⏭ sıradaki |
+| 1 Staging stabilizasyonu | 0.8.1 / 0.8.1.1 | ✅ KABUL — staging'de 0.8.1.1, rapor `docs/reports/SERVER_ACCEPTANCE_0.8.1.md` |
+| 2 Veri bütünlüğü | 0.8.2 | ▶ devam ediyor |
 | 3 Finansal kabul (≥30 sipariş) | 0.9.0 | — |
 | 4 Ticari hazırlık | 0.9.1 | — |
 | 5 KOBIFIX360 maliyet sözleşmesi | — | — |
@@ -18,8 +18,8 @@ Kural: yeni modül yok; mimari değişmez; finansal doğruluk korunur; canlı su
 | 7 Ticari yayın | 1.0.0 | — |
 
 ### ▶ OTURUM KESİLİRSE BURADAN DEVAM
-1. Kullanıcıdan `docs/STAGING_ACCEPTANCE_0.8.1.md` adım 5–8 çıktıları geldiyse → `docs/reports/SERVER_ACCEPTANCE_0.8.1.md` doldur; buybox probe hata verdiyse `TrendyolAdapter::fetchBuybox` gövde biçimini düzelt.
-2. Gelmediyse Faz 2'ye başla: **eşleşmemiş finans hareketi analizi** — önce salt-okunur `bin/analyze-unmatched-finance.php` (tarih/tür/mağaza/neden kırılımı) yaz, kullanıcıya sunucuda çalıştırt.
+1. Faz 1 kapandı (staging 0.8.1.1). Faz 2: `bin/analyze-unmatched-finance.php` sonucu kullanıcıdan geldiyse `docs/reports/DATA_INTEGRITY_0.8.2.md`'ye işle; gelmediyse çalıştırmasını iste.
+2. Eksik maliyet: Maliyet Merkezi'nden önceden doldurulmuş şablon (ciro etkisine göre sıralı) → kullanıcı doldurup yükler.
 3. Sonra: Trendyol sipariş Excel'i aktarımı + önizleme + mükerrer önleme → yeniden eşleştirme → eşleşmeyenler raporu → eksik maliyet şablonu → dashboard veri kapsama kartı.
 
 ## Oturum kesilirse buradan devam (geliştirme ortamı kurulumu)
