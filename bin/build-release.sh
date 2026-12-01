@@ -20,7 +20,7 @@ echo "$VER" > "$OUT/VERSION"
 BAD=""
 for f in config/config.php .env tests phpunit.xml frontend vendor/phpunit; do [ -e "$OUT/$f" ] && BAD="$BAD $f"; done
 for f in vendor/autoload.php public/app/index.html public/index.php bin/migrate.php bin/update.sh bin/rollback.sh bin/doctor.php; do [ -e "$OUT/$f" ] || BAD="$BAD eksik:$f"; done
-if grep -rIlE '(sk_live_|-----BEGIN (RSA |EC )?PRIVATE KEY-----|AKIA[0-9A-Z]{16})' "$OUT" --exclude-dir=vendor >/dev/null 2>&1; then BAD="$BAD olası-sır"; fi
+if grep -rIlE '(sk_live_|-----BEGIN (RSA |EC )?PRIVATE KEY-----|AKIA[0-9A-Z]{16})' "$OUT" --exclude-dir=vendor --exclude=build-release.sh >/dev/null 2>&1; then BAD="$BAD olası-sır"; fi
 [ -z "$BAD" ] || { echo "✗ Paket içerik denetimi başarısız:$BAD" >&2; rm -rf "$OUT"; exit 1; }
 MIG=$(cd "$OUT" && ls src/Modules/*/migrations/*/*.sql | sed 's#src/Modules/##; s#/migrations/#/#' | paste -sd, -)
 printf '{"version":"%s","commit":"%s","built_at":"%s","php_min":"8.1","migrations":"%s"}\n' "$VER" "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MIG" > "$OUT/MANIFEST.json"
