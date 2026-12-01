@@ -388,6 +388,45 @@ final class CommissionTariffService
         return implode(', ', array_slice($parts, 0, 8)) . (count($parts) > 8 ? ' …' : '');
     }
 
+    /**
+     * V0.8.2 veri bütünlüğü: promosyon Excel'inde olup ürün kataloğunda bulunmayan ürünleri (Trendyol ürün kataloğu senkronu yok; ürünler
+     * yalnız siparişlerden oluşur → hiç satılmamış ürünler eksik) Trendyol'un resmî dışa aktarımındaki bilgilerle oluşturur.
+     * Maliyet GİRİLMEZ (eksik maliyet listesine düşer). SKU yalnız satıcı stok kodu varsa ve boştaysa doldurulur. Ürün listesi kaydı (TSF) eklenir.
+     * Aynı barkodlu, sonradan oluşmuş ürün varsa yenisi yaratılmaz; tüm yüklemelerdeki eşleşmeyen kalemler bağlanır.
+     */
+    public static function addUnmatchedProducts(int $importId, ?int $userId): array
+    {
+        $db = Database::tenant();
+        $imp = $db->one("SELECT * FROM promo_imports WHERE id=?", [$importId]) ?? throw HttpError::notFound('Yükleme');
+        $sid = (int)$imp['store_id'];
+        $items = $db->all("SELECT * FROM promo_tariff_items WHERE import_id=? AND product_id IS NULL AND barcode IS NOT NULL AND barcode<>''", [$importId]);
+        $now = date('Y-m-d H:i:s');
+        $res = $db->tx(function (Db $db) use ($items, $sid, $now) {
+            $created = 0; $linked = 0; $seen = [];
+            foreach ($items as $it) {
+                $bc = (string)$it['barcode'];
+                if (isset($seen[$bc])) continue;
+                $pid = self::matchProduct($db, $sid, $it);
+                if (!$pid) {
+                    $sku = ($it['seller_sku'] ?? '') !== '' && !$db->val("SELECT 1 FROM products WHERE sku=?", [$it['seller_sku']]) ? (string)$it['seller_sku'] : null;
+                    $pid = $db->insert('products', ['sku' => $sku, 'barcode' => $bc, 'name' => mb_substr((string)($it['name'] ?: $bc), 0, 400), 'brand' => $it['brand'], 'category' => $it['category'],
+                        'vat_bp' => 2000, 'created_at' => $now, 'updated_at' => $now]);
+                    $created++;
+                }
+                if (!$db->val("SELECT 1 FROM product_listings WHERE store_id=? AND barcode=?", [$sid, $bc]))
+                    $db->insert('product_listings', ['product_id' => $pid, 'store_id' => $sid, 'barcode' => $bc, 'sku' => $it['seller_sku'] ?: null, 'title' => $it['name'],
+                        'list_price' => $it['current_tsf'], 'match_method' => 'barcode', 'created_at' => $now, 'updated_at' => $now]);
+                $linked += $db->q("UPDATE promo_tariff_items i JOIN promo_imports m ON m.id=i.import_id SET i.product_id=? WHERE m.store_id=? AND i.barcode=? AND i.product_id IS NULL", [$pid, $sid, $bc])->rowCount();
+                $seen[$bc] = true;
+            }
+            // sonradan oluşmuş kayıtların matched sayaçları
+            $db->q("UPDATE promo_imports m SET rows_matched=(SELECT COUNT(*) FROM promo_tariff_items i WHERE i.import_id=m.id AND i.product_id IS NOT NULL) WHERE m.store_id=?", [$sid]);
+            return ['created' => $created, 'linked' => $linked];
+        });
+        Audit::log('promotions.products_added', "promo_import:$importId", $res + ['user_id' => $userId]);
+        return $res;
+    }
+
     /** Komisyon tarifesi olmayan ürünün güncel komisyonu: mağaza listesindeki oran, yoksa mağaza kuralı. */
     private static function currentCommission(Db $db, int $sid, string $barcode, array $rules): ?int
     {

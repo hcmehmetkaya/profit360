@@ -37,6 +37,8 @@ export default function Promotions() {
   const up = useApiMutation((file: File) => { const fd = new FormData(); fd.append('file', file); return api.upload<{ rows: number; matched: number; kind: Kind; kind_label: string }>('/promotions/import', fd); },
     { invalidate: [['promotions']], onSuccess: (r) => { toast.success(f(p.uploaded, { k: r.kind_label, n: fmt.int(r.rows), m: fmt.int(r.matched) })); u.set({ kind: r.kind }); setFilter('all'); setLimit(PAGE); } });
 
+  const addProducts = useApiMutation((id: number) => api.post<{ created: number; linked: number }>(`/promotions/imports/${id}/add-products`, {}),
+    { invalidate: [['promotions'], ['costs']], onSuccess: (r) => toast.success(f(p.productsAdded, { c: fmt.int(r.created), l: fmt.int(r.linked) })) });
   const rows = useMemo(() => {
     const all = res.data?.data ?? [];
     const s = q.trim().toLocaleLowerCase('tr-TR');
@@ -72,6 +74,13 @@ export default function Promotions() {
                 {d.import.expired ? f(p.expired, { d: fmt.dateTime(d.import.valid_until) }) : f(p.validUntil, { from: fmt.dateTime(d.import.valid_from), to: fmt.dateTime(d.import.valid_until) })}
               </p>
             )}
+            {d?.import && d.import.rows > d.import.matched && can('costs.manage') && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-warn-soft/60 px-3 py-2 text-[12.5px] text-warn">
+                <span>{f(p.unmatchedInfo, { n: fmt.int(d.import.rows - d.import.matched) })}</span>
+                <Button size="sm" variant="secondary" loading={addProducts.isPending} disabled={!writable} onClick={() => addProducts.mutate(d.import!.id)}>{p.addProducts}</Button>
+              </div>
+            )}
+            <FormError error={addProducts.error} />
             {d?.import && <p className="mt-2 text-xs text-faint">{f(p.lastImport, { file: d.import.file_name, date: fmt.dateTime(d.import.created_at), n: fmt.int(d.import.rows), m: fmt.int(d.import.matched) })}</p>}
             <FormError error={up.error} />
           </div>

@@ -311,6 +311,8 @@ export const tr = {
       flash: "Promosyon & Fiyat → Flaş Ürünler sayfasından indirdiğiniz Excel'i değiştirmeden yükleyin. Flaş fiyatının komisyonu yüklediğiniz Ürün Komisyon Tarifesi'nden alınır; önce onu yükleyin.",
       advantage_label: "Promosyon & Fiyat → Avantajlı Ürün Etiketleri sayfasından indirdiğiniz Excel'i değiştirmeden yükleyin. Yıldız fiyatlarının komisyonu yüklediğiniz Ürün Komisyon Tarifesi'nden alınır; önce onu yükleyin.",
     } as Record<string, string>,
+    unmatchedInfo: "{n} ürün kataloğunuzda yok (Trendyol'dan ürün kataloğu çekilmez; ürünler siparişlerden oluşur, hiç satılmamış ürünler eksik kalır).",
+    addProducts: 'Kataloğa ekle', productsAdded: '{c} ürün kataloğa eklendi, {l} satır eşleşti. Maliyetlerini Maliyet Merkezi → Eksik maliyetler şablonuyla girebilirsiniz.',
     needTariffFirst: "Bu mağaza için Ürün Komisyon Tarifesi yüklenmemiş: indirimli fiyatlarda güncel komisyonun değişmediği varsayılıyor. Doğru komisyon için önce tarifeyi yükleyin.",
     currentCommission: 'güncel komisyon', noLabel: 'Etiket yok', needCommission: 'Komisyon oranı bilinmiyor.',
     upload: 'Excel yükle', uploadAgain: 'Yeni Excel yükle', uploaded: '{k}: {n} ürün içe aktarıldı, {m} tanesi ürünlerinizle eşleşti.',

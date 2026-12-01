@@ -85,6 +85,16 @@ final class CommissionTariffTest extends ApiTestCase
             $this->assertTrue($o[1]['best']);
             $this->assertFalse($o[4]['best']);
             $this->assertTrue($a['data'][1]['unmatched']);
+            // V0.8.2: eşleşmeyen ürünü kataloğa ekle (maliyetsiz; mükerrer yok)
+            $add = CommissionTariffService::addUnmatchedProducts((int)$a['import']['id'], null);
+            $this->assertSame(['created' => 1, 'linked' => 1], $add);
+            $np = $db->one("SELECT * FROM products WHERE barcode='YOK-2'");
+            $this->assertSame(['Eşleşmeyen', null, null], [$np['name'], $np['current_cost'], $np['sku']]);
+            $this->assertSame(27400, (int)$db->val("SELECT list_price FROM product_listings WHERE barcode='YOK-2'"));
+            $this->assertSame(['created' => 0, 'linked' => 0], CommissionTariffService::addUnmatchedProducts((int)$a['import']['id'], null));
+            $a2 = CommissionTariffService::analysis(null);
+            $this->assertSame([false, true], [$a2['data'][1]['unmatched'], $a2['data'][1]['cost_missing']]);
+            $this->assertSame(2, $a2['import']['matched']);
             $this->assertArrayNotHasKey('profit', array_column($a['data'][1]['tariffs'][0]['options'], null, 'n')[1]);   // maliyet yoksa kâr uydurulmaz
 
             // dönem bitti → uyarı; yeni (geçerli) tarife yüklenince çözülür
