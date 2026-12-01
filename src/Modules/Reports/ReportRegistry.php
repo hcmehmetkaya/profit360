@@ -254,14 +254,60 @@ final class ReportRegistry
             },
         ];
 
+        $d['return_loss'] = [
+            'key' => 'return_loss', 'name' => 'İade zarar analizi', 'group' => 'Giderler',
+            'description' => 'Ürün bazında iadenin size gerçek maliyeti: iade kargosu ve işlem, yeniden satılamayan ürün ve iade edilen siparişin boşa giden gönderi kargosu.',
+            'columns' => [self::c('sku', 'SKU', 'text'), self::c('name', 'Ürün', 'text'), self::c('units_sold', 'Satılan adet', 'int'), self::c('units_returned', 'İade adet', 'int'),
+                self::c('return_rate_pct', 'İade oranı %', 'pct'), self::c('return_shipping', 'İade kargosu ve işlem (KDV hariç)'), self::c('writeoff', 'Satılamayan ürün kaybı'),
+                self::c('lost_outbound_shipping', 'Boşa giden gönderi kargosu'), self::c('total_loss', 'Toplam iade zararı'), self::c('loss_per_return', 'İade başı zarar', 'money', false)],
+            'derive' => ['return_rate_pct' => ['pct', 'units_returned', 'units_total'], 'loss_per_return' => ['div', 'total_loss', 'units_returned']],
+            'chart' => ['type' => 'bar', 'x' => 'name', 'y' => ['return_shipping', 'writeoff', 'lost_outbound_shipping']],
+            'notes' => ['İade kargosu ve işlem: kargo faturasındaki gerçek iade kargosu (yoksa kural tahmini) ve iade işlem maliyeti.',
+                'Satılamayan ürün kaybı: yeniden satılamaz işaretli iadelerde ürün maliyeti.',
+                'Boşa giden gönderi kargosu: iade edilen adetlerin, siparişin ilk gönderisinde ödenen kargodan payı (ayrıca katkı kârında "Kargo" içinde yer alır; burada iadenin gerçek etkisini görmek için gösterilir).',
+                'Maliyeti eksik (Eksik verili) siparişler dahil değildir.'],
+            'query' => function (Filters $f, array $o) {
+                $db = Database::tenant();
+                $p = [$f->from, $f->to];
+                $rows = $db->all("SELECT olp.product_id, p.sku, COALESCE(p.name, 'Eşleşmemiş ürünler') name, SUM(olp.kept_qty) sold, SUM(olp.returned_qty) ret, SUM(olp.return_cost) rc,
+                        SUM(ROUND(olp.shipping * olp.returned_qty / NULLIF(olp.qty - olp.cancelled_qty, 0))) lost, GROUP_CONCAT(DISTINCT IF(olp.returned_qty > 0, olp.order_id, NULL)) oids
+                    FROM order_line_profit olp LEFT JOIN products p ON p.id=olp.product_id
+                    WHERE olp.order_date >= ? AND olp.order_date < DATE_ADD(?, INTERVAL 1 DAY) AND olp.status <> 'INCOMPLETE'" . $f->storeSql('olp.store_id', $p) . $f->productSql('p', 'olp.product_id', $p, true) . "
+                    GROUP BY olp.product_id, p.sku, p.name HAVING ret > 0", $p);
+                // satılamayan ürün payı hesap izinden (motorun yazdığı "yeniden satılamaz" kalemleri, satır bazında)
+                $oids = []; foreach ($rows as $r) foreach (explode(',', (string)$r['oids']) as $x) if ($x !== '') $oids[(int)$x] = true;
+                $wo = [];
+                foreach (array_chunk(array_keys($oids), 500) as $ch) {
+                    $lp = [];
+                    foreach ($db->all("SELECT order_line_id, product_id FROM order_line_profit WHERE order_id IN (" . implode(',', $ch) . ")") as $l) $lp[(int)$l['order_line_id']] = (int)$l['product_id'];
+                    foreach ($db->all("SELECT trace FROM order_profit WHERE is_current=1 AND order_id IN (" . implode(',', $ch) . ")") as $t)
+                        foreach (json_decode((string)$t['trace'], true) ?: [] as $e)
+                            if (($e['component'] ?? '') === 'return_cost' && ($e['basis'] ?? '') === 'rule' && isset($e['line_id']) && str_contains((string)($e['note'] ?? ''), 'satılamaz'))
+                                $wo[$lp[(int)$e['line_id']] ?? 0] = ($wo[$lp[(int)$e['line_id']] ?? 0] ?? 0) + (int)$e['amount'];
+                }
+                $out = [];
+                foreach ($rows as $r) {
+                    $pid = (int)$r['product_id']; $w = min((int)$r['rc'], $wo[$pid] ?? 0);
+                    $out[] = ['product_id' => $pid ?: null, 'sku' => $r['sku'], 'name' => $r['name'], 'units_sold' => (int)$r['sold'], 'units_returned' => (int)$r['ret'],
+                        'units_total' => (int)$r['sold'] + (int)$r['ret'], 'return_shipping' => (int)$r['rc'] - $w, 'writeoff' => $w, 'lost_outbound_shipping' => (int)$r['lost'],
+                        'total_loss' => (int)$r['rc'] + (int)$r['lost']];
+                }
+                usort($out, fn($a, $b) => $b['total_loss'] <=> $a['total_loss']);
+                return $out;
+            },
+        ];
+
         $d['ad_spend'] = [
             'key' => 'ad_spend', 'name' => 'Reklam giderleri', 'group' => 'Giderler', 'description' => 'Girilen reklam harcaması, siparişlere dağıtılan ve dağıtılamayan reklam, satışa oranı.', 'granularity' => 'month',
             'columns' => [self::c('period', 'Dönem', 'date'), self::c('ad_spends_total', 'Girilen reklam harcaması'), self::c('order_ad_cost', 'Siparişlere yansıyan reklam'),
                 self::c('unallocated_ad_cost', 'Dağıtılamayan reklam'), self::c('total_ad_cost', 'Toplam reklam gideri'), self::c('complete_net_sales', 'Kâra dahil net satış'),
-                self::c('acos_pct', 'Reklam / satış %', 'pct')],
-            'derive' => ['acos_pct' => ['pct', 'total_ad_cost', 'complete_net_sales']],
+                self::c('acos_pct', 'Reklam / satış %', 'pct'), self::c('sales_incl_vat', 'Ciro (KDV dahil)'), self::c('contribution_profit', 'Katkı kârı'),
+                self::c('ad_profit_index_pct', 'Reklam / kâr %', 'pct'), self::c('ad_revenue_index_pct', 'Reklam / ciro %', 'pct')],
+            'derive' => ['acos_pct' => ['pct', 'total_ad_cost', 'complete_net_sales'], 'ad_profit_index_pct' => ['pct', 'total_ad_cost', 'contribution_profit'],
+                'ad_revenue_index_pct' => ['pct', 'total_ad_cost', 'sales_incl_vat']],
             'chart' => ['type' => 'bar', 'x' => 'period', 'y' => ['order_ad_cost', 'unallocated_ad_cost']],
-            'notes' => ['Siparişlere yansıyan reklam, pazaryeri reklam kesintilerini de içerir. Dağıtılamayan reklam (mağazasız harcama ya da o gün satış olmayan günler) faaliyet kârından düşülür.'],
+            'notes' => ['Siparişlere yansıyan reklam, pazaryeri reklam kesintilerini de içerir. Dağıtılamayan reklam (mağazasız harcama ya da o gün satış olmayan günler) faaliyet kârından düşülür.',
+                'Reklam / kâr: toplam reklam gideri ÷ katkı kârı (reklam düşülmüş). %100\'ü aşarsa reklama kârdan fazla harcanıyor demektir. Reklam / ciro: toplam reklam gideri ÷ KDV dahil satış.'],
             'query' => function (Filters $f, array $o) {
                 $g = $o['granularity'];
                 $s = Metrics::sales($f, $g); $a = Metrics::adSpends($f, $g); $u = Metrics::unallocatedAds($f, $g);
@@ -269,7 +315,8 @@ final class ReportRegistry
                 foreach (self::periodKeys($s, $a ?? [], $u ?? []) as $k) {
                     $oc = $s[$k]['ad_cost'] ?? 0; $un = $u === null ? null : ($u[$k] ?? 0);
                     $rows[] = ['period' => $k, 'ad_spends_total' => $a === null ? null : ($a[$k] ?? 0), 'order_ad_cost' => $oc, 'unallocated_ad_cost' => $un,
-                        'total_ad_cost' => $oc + ($un ?? 0), 'complete_net_sales' => $s[$k]['complete_net_sales'] ?? 0];
+                        'total_ad_cost' => $oc + ($un ?? 0), 'complete_net_sales' => $s[$k]['complete_net_sales'] ?? 0,
+                        'sales_incl_vat' => $s[$k]['sales_incl_vat'] ?? 0, 'contribution_profit' => $s[$k]['contribution_profit'] ?? 0];
                 }
                 return $rows;
             },
@@ -407,7 +454,7 @@ final class ReportRegistry
 
         // docs/API.md sırası
         $order = ['sales_daily', 'sales_weekly', 'sales_monthly', 'order_profit', 'product_profit', 'marketplace_performance', 'store_comparison', 'category_performance',
-            'brand_performance', 'loss_products', 'commissions', 'shipping_costs', 'returns', 'ad_spend', 'operating_expenses', 'cost_changes', 'payouts', 'income_expense',
+            'brand_performance', 'loss_products', 'commissions', 'shipping_costs', 'returns', 'return_loss', 'ad_spend', 'operating_expenses', 'cost_changes', 'payouts', 'income_expense',
             'period_comparison', 'operating_profit'];
         $d = array_replace(array_flip($order), $d);
         foreach ($d as $k => &$def) {

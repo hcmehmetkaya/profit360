@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## [0.7.4] — 2026-12-01 · İade zarar analizi ve reklam endeksleri
+- **Yeni rapor: İade zarar analizi** (Rapor Merkezi → Giderler): ürün bazında iade adedi ve oranı, iade kargosu ve işlem, yeniden satılamayan ürün kaybı (hesap izinden), iade edilen adetlerin boşa giden gönderi kargosu, toplam iade zararı ve iade başı zarar.
+- **Reklam giderleri raporu:** ciro, katkı kârı, **Reklam / kâr %** ve **Reklam / ciro %** endeksleri eklendi.
+- Rapor sayısı 21.
+
 ## [0.7.3] — 2026-12-01 · Flaş Ürünler analizi
 - **Promosyon Kârlılığı → Flaş Ürünler** sekmesi: Trendyol "Flaş Ürünler" Excel'i (sayfa "TeklifÜrünleri", 22 sütun; HİKWO 01.12.2026 dışa aktarımıyla doğrulandı: 61 ürün, 302 teklif). Her ürün için mevcut fiyat ve flaş fiyatlarında gerçek birim kâr; aynı fiyatlı günler tek seçenekte ("2 Ara, 3 Ara").
 - Flaş komisyonu dosyada yoktur: ürünün komisyon tarifesi aralığından (Trendyol ekranındaki oranla aynı: Premium Taş Tozu 216,82 TL → %10,1), tarife yoksa dosyadaki mevcut komisyondan. Geçerlilik: tekliflerin en erken başlangıcı – en geç bitişi.

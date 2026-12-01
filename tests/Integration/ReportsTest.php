@@ -17,7 +17,7 @@ final class ReportsTest extends ApiTestCase
     private static int $cid = 0;
 
     private const KEYS = ['sales_daily', 'sales_weekly', 'sales_monthly', 'order_profit', 'product_profit', 'marketplace_performance', 'store_comparison', 'category_performance',
-        'brand_performance', 'loss_products', 'commissions', 'shipping_costs', 'returns', 'ad_spend', 'operating_expenses', 'cost_changes', 'payouts', 'income_expense',
+        'brand_performance', 'loss_products', 'commissions', 'shipping_costs', 'returns', 'return_loss', 'ad_spend', 'operating_expenses', 'cost_changes', 'payouts', 'income_expense',
         'period_comparison', 'operating_profit'];
 
     private function fixture(): void
@@ -110,11 +110,20 @@ final class ReportsTest extends ApiTestCase
         $ret = $this->report('returns');
         $this->assertSame(1, $ret['totals']['units_returned']);
         $this->assertSame('20.00', $ret['totals']['return_cost']);
+        // iade zararı: iade maliyeti (kargo+işlem / satılamayan ürün) + boşa giden gönderi kargosu payı
+        $rl = $this->report('return_loss');
+        $t = $rl['totals'];
+        $this->assertSame(1, $t['units_returned']);
+        $this->assertSame('20.00', bcadd($t['return_shipping'], $t['writeoff'], 2));
+        $this->assertSame($t['total_loss'], bcadd(bcadd($t['return_shipping'], $t['writeoff'], 2), $t['lost_outbound_shipping'], 2));
+        $this->assertNotNull($rl['rows'][0]['loss_per_return']);
 
         $ads = $this->report('ad_spend')['totals'];
         $this->assertSame('50.00', $ads['ad_spends_total']);
         $this->assertSame('15.00', $ads['order_ad_cost']);
         $this->assertSame('30.00', $ads['unallocated_ad_cost']);
+        $this->assertArrayHasKey('ad_profit_index_pct', $ads);
+        $this->assertArrayHasKey('ad_revenue_index_pct', $ads);
 
         $ex = $this->report('operating_expenses')['totals'];
         $this->assertSame('100.00', $ex['amount']);

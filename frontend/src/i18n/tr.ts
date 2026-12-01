@@ -321,7 +321,7 @@ export const tr = {
     },
   },
   reports: {
-    title: 'Rapor Merkezi', subtitle: '20 hazır rapor: tek filtre çubuğu, tablo + grafik, Excel / CSV / PDF dışa aktarma.', search: 'Rapor ara…', empty: 'Rapor kataloğu yüklenemedi.',
+    title: 'Rapor Merkezi', subtitle: '21 hazır rapor: tek filtre çubuğu, tablo + grafik, Excel / CSV / PDF dışa aktarma.', search: 'Rapor ara…', empty: 'Rapor kataloğu yüklenemedi.',
     groups: { sales: 'Satış', profit: 'Kârlılık', costs: 'Giderler', finance: 'Finans' } as Record<string, string>,
     advanced: 'Gelişmiş', exportCsv: 'CSV', exportXlsx: 'Excel', exportPdf: 'PDF', exporting: 'Dosya hazırlanıyor…', exportReady: 'Dosya hazır.', exportFailed: 'Dışa aktarma başarısız oldu.',
     exportAsync: 'Rapor büyük; arka planda hazırlanıyor. Hazır olduğunda indirme otomatik başlar.', noRows: 'Bu filtrelerle gösterilecek satır yok.', notes: 'Notlar', back: 'Tüm raporlar', chart: 'Grafik', table: 'Tablo',
