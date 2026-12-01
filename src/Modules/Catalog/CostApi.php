@@ -144,6 +144,39 @@ final class CostApi
         ];
     }
 
+    /**
+     * Maliyeti eksik ürünler için doldurulacak Excel şablonu (V0.8.2). Sütun başlıkları maliyet içe aktarımıyla birebir aynıdır;
+     * dosya doldurulup Maliyet Merkezi → İçe aktar ile yüklenir. Sıralama: kâr hesabına giremeyen net satış (en geniş tarih aralığı).
+     * İlk maliyet tarih boş bırakılırsa tüm geçmiş siparişlere uygulanır (CostService::INITIAL_VALID_FROM).
+     */
+    public static function missingTemplate(string $format): \Profit360\Core\Http\Response
+    {
+        $from = date('Y-m-d', strtotime('-' . (\Profit360\Modules\Reports\Filters::MAX_DAYS - 1) . ' days'));
+        $all = self::missing(['date_from' => $from, 'date_to' => date('Y-m-d')], 1, 5000, 0)['data'];
+        $db = self::db();
+        $recent = [];
+        foreach ($db->all("SELECT product_id, SUM(kept_qty) units, SUM(net_sales) ns FROM order_line_profit WHERE product_id IS NOT NULL AND order_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) GROUP BY product_id") as $r)
+            $recent[(int)$r['product_id']] = [(int)$r['units'], (int)$r['ns']];
+        $price = [];
+        foreach ($db->all("SELECT product_id, MAX(list_price) lp FROM product_listings WHERE product_id IS NOT NULL GROUP BY product_id") as $r) $price[(int)$r['product_id']] = $r['lp'] === null ? null : (int)$r['lp'];
+        $cols = [
+            ['key' => 'sku', 'label' => 'Stok kodu (SKU)', 'type' => 'text'], ['key' => 'barcode', 'label' => 'Barkod', 'type' => 'text'],
+            ['key' => 'total', 'label' => 'Birim maliyet (KDV hariç)', 'type' => 'text'], ['key' => 'purchase', 'label' => 'Alış maliyeti', 'type' => 'text'],
+            ['key' => 'packaging', 'label' => 'Ambalaj', 'type' => 'text'], ['key' => 'freight', 'label' => 'Nakliye', 'type' => 'text'],
+            ['key' => 'valid_from', 'label' => 'Geçerlilik başlangıcı', 'type' => 'text'], ['key' => 'reason', 'label' => 'Gerekçe', 'type' => 'text'],
+            ['key' => 'info_name', 'label' => 'BİLGİ: Ürün adı', 'type' => 'text'], ['key' => 'info_price', 'label' => 'BİLGİ: Satış fiyatı (KDV dahil)', 'type' => 'money'],
+            ['key' => 'info_units90', 'label' => 'BİLGİ: Son 90 gün satılan adet', 'type' => 'int'], ['key' => 'info_ns90', 'label' => 'BİLGİ: Son 90 gün net satış', 'type' => 'money'],
+            ['key' => 'info_blocked', 'label' => 'BİLGİ: Kâra giremeyen net satış', 'type' => 'money'],
+        ];
+        $rows = array_map(fn($r) => ['sku' => $r['sku'], 'barcode' => $r['barcode'], 'info_name' => $r['name'],
+            'info_price' => isset($price[$r['product_id']]) ? Money::toDecimal($price[$r['product_id']]) : null,
+            'info_units90' => $recent[$r['product_id']][0] ?? 0, 'info_ns90' => Money::toDecimal($recent[$r['product_id']][1] ?? 0),
+            'info_blocked' => $r['affected_net_sales']], $all);
+        $name = 'eksik-maliyetler-' . date('Y-m-d');
+        if ($format === 'csv') return \Profit360\Core\Http\Response::download(\Profit360\Core\Spreadsheet::csv($cols, $rows), "$name.csv", 'text/csv; charset=utf-8');
+        return \Profit360\Core\Http\Response::download(\Profit360\Core\Spreadsheet::xlsx($cols, $rows, 'Eksik maliyetler'), "$name.xlsx", 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
     /** Maliyet değişim raporu: her sürüm, bir önceki (geçerlilik sırasına göre) sürümle karşılaştırılır. */
     public static function changes(array $query, int $page, int $per, int $offset): array
     {

@@ -214,7 +214,8 @@ export const tr = {
   costs: {
     title: 'Maliyet Merkezi', subtitle: 'Doğru kâr, doğru maliyetle başlar. Maliyetler sürümlüdür; geçmiş siparişler o tarihteki maliyetle hesaplanır.',
     tabs: { missing: 'Eksik maliyetler', products: 'Ürün maliyetleri', changes: 'Değişim raporu', import: 'Excel ile aktar' },
-    missingTitle: 'Maliyeti eksik ürünler', missingBody: 'Bu ürünlerin siparişleri “Eksik verili” olarak işaretlenir ve kâr toplamlarına katılmaz.', missingNone: 'Tüm ürünlerin maliyeti tanımlı. Harika!',
+    missingTitle: 'Maliyeti eksik ürünler', missingTemplate: 'Eksik maliyet şablonu (Excel)',
+    missingTemplateHint: "Toplu giriş: şablonu indirin, 'Birim maliyet (KDV hariç)' sütununu doldurun ve 'İçe aktar' sekmesinden aynı dosyayı yükleyin. Liste kâra en çok etki eden üründen başlar; BİLGİ sütunları yüklenmez. İlk maliyet tarih boş bırakılırsa tüm geçmiş siparişlere uygulanır.", missingBody: 'Bu ürünlerin siparişleri “Eksik verili” olarak işaretlenir ve kâr toplamlarına katılmaz.', missingNone: 'Tüm ürünlerin maliyeti tanımlı. Harika!',
     affectedOrders: 'Etkilenen sipariş', affectedSales: 'Etkilenen ciro',
     add: 'Maliyet gir', addTitle: 'Maliyet gir — {name}', history: 'Maliyet geçmişi', timelineEmpty: 'Bu ürün için henüz maliyet girilmedi.',
     validFrom: 'Geçerlilik başlangıcı', validFromHelp: 'Boş bırakırsanız: ilk maliyetse tüm geçmişe, değilse bugünden itibaren uygulanır.',

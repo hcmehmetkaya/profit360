@@ -56,6 +56,8 @@ final class Module extends BaseModule
             return CostApi::missing($q->query, $page, $per, $off);
         }, $costView);
 
+        $r->get('/api/v1/costs/missing/template', fn(Request $q) => CostApi::missingTemplate(($q->query['format'] ?? 'xlsx') === 'csv' ? 'csv' : 'xlsx'), $costView);
+
         $r->get('/api/v1/costs/changes', function (Request $q) {
             [$page, $per, $off] = $q->paging();
             return CostApi::changes($q->query, $page, $per, $off);

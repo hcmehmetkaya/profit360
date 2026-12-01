@@ -126,4 +126,42 @@ final class ImportsTest extends MarketplaceTestCase
         [$st] = $this->call($s, 'GET', '/api/v1/imports/templates/nope');
         $this->assertSame(404, $st);
     }
+
+    /** V0.8.2: eksik maliyet şablonu → doldur → aynı içe aktarmayla yükle → eski siparişler "Eksik verili"den çıkar. */
+    public function testMissingCostTemplateRoundTrip(): void
+    {
+        $s = $this->browser();
+        $cid = $this->register($s, 'eksikmaliyet@mk.test', 'Eksik Maliyet')['company_id'];
+        $sid = $this->manualStore($s);
+        [, $up] = $this->upload($s, 'orders', 'siparisler.csv', "\xEF\xBB\xBF" . self::ORDERS_CSV, ['store_id' => (string)$sid]);
+        $this->call($s, 'POST', "/api/v1/imports/{$up['id']}/commit", ['mapping' => $up['suggested_mapping']]);
+        $this->drainQueue();
+        $this->assertSame(2, (int)$this->qv($cid, "SELECT COUNT(*) FROM order_profit WHERE is_current=1 AND missing LIKE '%cost:%'"));
+
+        [$st, $csv] = $this->call($s, 'GET', '/api/v1/costs/missing/template', ['format' => 'csv']);
+        $this->assertSame(200, $st);
+        $lines = array_values(array_filter(preg_split('/\r?\n/', ltrim($csv['raw'], "\xEF\xBB\xBF"))));
+        $head = str_getcsv($lines[0], ';');
+        $this->assertSame(['Stok kodu (SKU)', 'Barkod', 'Birim maliyet (KDV hariç)'], array_slice($head, 0, 3));
+        $this->assertContains('BİLGİ: Kâra giremeyen net satış', $head);
+        $this->assertCount(3, $lines, 'başlık + maliyeti eksik 2 ürün');
+        // doldur: birim maliyet sütunu
+        $out = [$lines[0]];
+        foreach (array_slice($lines, 1) as $l) { $r = str_getcsv($l, ';'); $r[2] = '40,00'; $out[] = implode(';', array_map(fn($v) => '"' . str_replace('"', '""', (string)$v) . '"', $r)); }
+        [$st, $cu] = $this->upload($s, 'costs', 'eksik-maliyetler.csv', "\xEF\xBB\xBF" . implode("\n", $out));
+        $this->assertSame(200, $st, json_encode($cu, JSON_UNESCAPED_UNICODE));
+        $m = $cu['suggested_mapping'];
+        $this->assertSame([0, 1, 2], [$m['sku'], $m['barcode'], $m['total']]);
+        foreach ($m as $field => $col) $this->assertStringNotContainsString('BİLGİ', $cu['columns'][$col], "bilgi sütunu ($field) içe aktarılmamalı");
+        $this->call($s, 'POST', "/api/v1/imports/{$cu['id']}/commit", ['mapping' => $m]);
+        $this->drainQueue();
+        [, $imp] = $this->call($s, 'GET', "/api/v1/imports/{$cu['id']}");
+        $this->assertSame([2, 0], [$imp['stats']['created'], $imp['stats']['errors']], json_encode($imp, JSON_UNESCAPED_UNICODE));
+        // ilk maliyet tüm geçmişe uygulanır: siparişler yeniden hesaplanır, eksik listesinde maliyet kalmaz (bu test mağazasında komisyon/kargo kuralı yok; o eksikler ayrı)
+        $this->assertSame(0, (int)$this->qv($cid, "SELECT COUNT(*) FROM order_profit WHERE is_current=1 AND missing LIKE '%cost:%'"));
+        $this->assertSame(2, (int)$this->qv($cid, "SELECT COUNT(*) FROM order_profit WHERE is_current=1 AND calc_version=2"));
+        $this->assertSame(2, (int)$this->qv($cid, "SELECT COUNT(*) FROM cost_versions WHERE valid_from='2000-01-01 00:00:00'"));
+        [, $after] = $this->call($s, 'GET', '/api/v1/costs/missing/template', ['format' => 'csv']);
+        $this->assertCount(1, array_values(array_filter(preg_split('/\r?\n/', ltrim($after['raw'], "\xEF\xBB\xBF")))), 'yalnız başlık kalır');
+    }
 }

@@ -58,7 +58,9 @@ function MissingTab() {
     .map((r) => ({ ...r, id: r.product_id ?? r.id, affected_sales: r.affected_sales ?? r.affected_net_sales ?? null }) as MissingCostRow);
   return (
     <Card className="overflow-hidden">
-      <CardHeader title={t.costs.missingTitle} subtitle={t.costs.missingBody} />
+      <CardHeader title={t.costs.missingTitle} subtitle={t.costs.missingBody}
+        actions={rows.length > 0 && <a className="btn btn-secondary inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium hover:bg-subtle" href="/api/v1/costs/missing/template?format=xlsx" download>{t.costs.missingTemplate}</a>} />
+      {rows.length > 0 && <p className="mx-5 mb-3 rounded-lg bg-info-soft px-3 py-2 text-[12.5px] text-info">{t.costs.missingTemplateHint}</p>}
       {q.isLoading ? <SkeletonRows /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !rows.length ? (
         <EmptyState icon={<CheckCircle2 className="h-6 w-6" />} title={t.costs.missingNone} compact />
       ) : (
