@@ -1,5 +1,8 @@
 # Değişiklik günlüğü
 
+## [0.6.1] — 2026-12-01 · Şelale oranları
+- "Satıştan kâra" şelalesinde maliyeti eksik sipariş varken gider ve kâr adımlarının oranı toplam satışa değil **hesaplanan net satışa** göre gösterilir (HİKWO: kâr "satışın %2,9" görünüyordu; doğru marj %6,4).
+
 ## [0.6.0] — 2026-12-01 · Desi kontrolü ve satıştan kâra şelalesi
 - **Yeni: Desi kontrolü** (Hakedişler → Desi kontrolü): Trendyol kargo faturasında siparişteki desiden (`cargoDeci`) yüksek faturalanan gönderiler. Her gönderi için beklenen tutar (aynı kargo firması + barem aralığı + desideki son 90 gün gerçek faturalarda en sık tutar; yoksa Trendyol tarifesi) ve tahmini fazla ödeme; ürün bazında tekrar eden farklar. Sonuç itiraz adayıdır, kesin hata olarak sunulmaz.
 - **Yeni: Genel Bakış'ta "Satıştan kâra" şelalesi**: satış (KDV dahil) → KDV → net satış → maliyeti eksik siparişler → ürün maliyeti, komisyon, kargo, hizmet bedeli, ambalaj, iade, reklam, diğer → katkı kârı → genel giderler → faaliyet kârı. Her adım satışa oranla; zarar durumunda eksi bölge gösterilir. Telefonda etiket üstte, çubuk altta.

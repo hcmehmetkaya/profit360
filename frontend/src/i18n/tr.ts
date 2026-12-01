@@ -161,7 +161,7 @@ export const tr = {
       sales: 'Satış (KDV dahil, indirim sonrası)', vat: 'Hesaplanan KDV', net: 'Net satış (KDV hariç)', incomplete: 'Maliyeti eksik siparişler (hesaba katılmadı)',
       netComplete: 'Hesaplanan net satış', product_cost: 'Ürün maliyeti', commission: 'Komisyon', shipping: 'Kargo', service_fee: 'Hizmet bedeli', packaging: 'Ambalaj',
       return_cost: 'İade maliyeti', ad_cost: 'Reklam', other_direct: 'Diğer doğrudan giderler (ceza vb.)', contribution: 'Katkı kârı',
-      opex: 'Genel giderler', unallocated: 'Dağıtılamayan reklam', operating: 'Faaliyet kârı', ofSales: 'satışın %{p}',
+      opex: 'Genel giderler', unallocated: 'Dağıtılamayan reklam', operating: 'Faaliyet kârı', ofSales: 'satışın %{p}', ofCalc: 'hesaplanan net satışın %{p}',
     },
     charts: {
       salesProfit: 'Günlük satış ve kâr', incomeExpense: 'Gelir ve gider', marketplace: 'Pazaryeri kârlılığı', costDist: 'Gider dağılımı',
