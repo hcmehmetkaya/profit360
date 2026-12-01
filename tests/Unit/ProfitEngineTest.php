@@ -306,6 +306,9 @@ final class ProfitEngineTest extends TestCase
         $this->assertContains('settlement_revenue_pending', $r['flags']);
         $this->assertNotContains('revenue_mismatch', $r['flags']);
         $this->assertSame(3904, $t['commission']);       // 49,32 − 2,47 = 46,85 → 39,04 (kuponun 1,80 komisyon iadesi hakedişle gelecek)
+        // beklenen hakediş: gerçekleşen (274 − 13,70 − 49,32 + 2,47 = 213,45) − henüz kesilmemiş kargo 90,49 − hizmet 13,19 = 109,77
+        $this->assertSame(10977, $t['expected_payout']);
+        $this->assertSame('partial', $r['expected_payout_basis']);
     }
 }
 

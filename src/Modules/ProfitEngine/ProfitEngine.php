@@ -21,7 +21,7 @@ use Profit360\Core\Money;
  */
 final class ProfitEngine
 {
-    public const VERSION = 'PE-1.2.0';
+    public const VERSION = 'PE-1.3.0';
 
     public const ESTIMATED = 'ESTIMATED';     // tahmini
     public const FINALIZED = 'FINALIZED';     // kesinleşmiş (tüm giderler gerçek hareketlerden)
@@ -124,7 +124,7 @@ final class ProfitEngine
         $weights = array_combine($lineIds, array_map(fn($x) => max(0, $x['sales_incl_vat']) ?: $x['gross_sales'], $L)) ?: [];
 
         // ------------------------------------------------ 2. Gerçek finans hareketlerini grupla
-        $byType = []; $revenueTx = 0; $revIds = []; $hasSale = false; $withholding = 0; $paid = 0; $allPaid = true; $settleNet = 0; $hasSettlement = false;
+        $byType = []; $pendingIncl = 0; $revenueTx = 0; $revIds = []; $hasSale = false; $withholding = 0; $paid = 0; $allPaid = true; $settleNet = 0; $hasSettlement = false;
         foreach ($txs as $tx) {
             $type = (string)$tx['type'];
             if (!TxType::valid($type)) throw new InvalidArgumentException("Bilinmeyen hareket türü: $type");
@@ -182,7 +182,7 @@ final class ProfitEngine
                 $incl = Money::pct($x['commission_base'], (int)$x['commission_bp']);
                 $L[$id]['commission_incl'] = $incl;
                 $L[$id]['commission'] = $this->exAmt($incl, $rules['fees_include_vat'], $rules['fee_vat_bp']);
-                $estimated = true;
+                $estimated = true; $pendingIncl += $incl;
                 $trace[] = $this->t('commission', $L[$id]['commission'], 'estimated', [], 'Tahmini komisyon: ' . Money::bpToDecimal((int)$x['commission_bp']) . '% × ' . Money::toDecimal($x['commission_base']), $id);
             }
         }
@@ -205,6 +205,7 @@ final class ProfitEngine
             } elseif ($estIncl === null) {
                 if ($shippedAny) $missing[] = $comp . '_rule';
             } elseif ($estIncl > 0) {
+                $pendingIncl += (int)$estIncl;                                    // henüz kesilmemiş kesinti: beklenen hakedişten düşülür
                 $ex = $this->exAmt((int)$estIncl, true, $rules['fee_vat_bp']);
                 foreach (Money::allocate($ex, $weights) as $id => $a) $L[$id][$comp] += $a;
                 $estimated = true;
@@ -223,6 +224,7 @@ final class ProfitEngine
                     $trace[] = $this->t('return_cost', $ex, 'actual', [$tx['id']], 'İade kargo hareketi', $target);
                 }
             } elseif ($rules['return_shipping_estimate'] !== null) {
+                $pendingIncl += (int)$rules['return_shipping_estimate'];
                 $ex = $this->exAmt((int)$rules['return_shipping_estimate'], true, $rules['fee_vat_bp']);
                 foreach (Money::allocate($ex, array_map(fn($x) => $x['returned_qty'], $L)) as $id => $a) $L[$id]['return_cost'] += $a;
                 $estimated = true;
@@ -283,8 +285,9 @@ final class ProfitEngine
 
         // ------------------------------------------------ 6. Hakediş (nakit) — kârdan ayrı
         if ($hasSettlement) {
-            $expected = $settleNet;                       // tüm hakediş hareketlerinin net toplamı (KDV dahil, stopaj dahil)
-            $expBasis = 'actual';
+            // gerçekleşen hakediş hareketlerinin net toplamı − henüz kesilmemiş kesintilerin tahmini (kargo, hizmet bedeli…; KDV dahil)
+            $expected = $settleNet - $pendingIncl;
+            $expBasis = $pendingIncl > 0 ? 'partial' : 'actual';
             if ($revenueTx !== 0 && !$revenueSettled && $revenueTx < $tot['sales_incl_vat']) {
                 // satış hakedişleri (+ pazaryeri indirim katkısı) satıcı geliriyle eşleşmeli; eşleşmezse inceleme işareti
                 $diff = $revenueTx - $tot['sales_incl_vat'];

@@ -1,5 +1,8 @@
 # Değişiklik günlüğü
 
+## [0.5.11] — 2026-12-01 · Beklenen hakediş
+- **Profit Engine PE-1.3.0:** hakediş hareketleri gelmiş siparişte henüz kesilmemiş kesintilerin (kargo, hizmet bedeli, iade kargosu) tahmini de beklenen hakedişten düşülür (`expected_payout_basis = partial`). Önceden yalnız gerçekleşen hareketler toplanıyordu ve ödeme olduğundan büyük görünüyordu (sipariş 11867290381: 205,25 yerine Trendyol 101,57).
+
 ## [0.5.10] — 2026-12-01 · Trendyol satır fiyat alanları (ham veriyle kesinleşti)
 - **Kritik düzeltme:** `amount`/`lineGrossAmount` = birim LİSTE fiyatı; `price`/`lineUnitPrice` = birim İNDİRİMLİ fiyat; `lineSellerDiscount` = birim indirim (kupon dahil). 0.5.6 `price`'ı esas aldığı için indirim iki kez düşülüyordu. Doğrulama: sipariş 11867290381 (Trendyol paneli 274,00 − 23,70 = 250,30).
 - **Profit Engine PE-1.2.0:** satış hakedişi geliri yalnız kalemden DÜŞÜKSE uygulanır (kalemde görünmeyen ek satıcı kesintisi). Yüksekse (kupon hakedişe henüz düşmemiş) kalem geliri korunur, `settlement_revenue_pending` işareti konur.
