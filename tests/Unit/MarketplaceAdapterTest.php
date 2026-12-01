@@ -258,4 +258,19 @@ final class MarketplaceAdapterTest extends TestCase
             $this->assertFalse($t->needsReview, $label);
         }
     }
+
+    /** HİKWO ham verisi, sipariş 11867290381: amount=lineGrossAmount=274 (liste), price=lineUnitPrice=250,30 (indirimli), lineSellerDiscount=23,70 (kupon dahil). */
+    public function testTrendyolUsesGrossAmountNotDiscountedPrice(): void
+    {
+        $a = $this->ty(new FakeHttpClient());
+        $pkg = ['shipmentPackageId' => 900002, 'orderNumber' => '11867290381', 'orderDate' => 1796000000000, 'shipmentPackageStatus' => 'Delivered',
+            'lines' => [['id' => 1, 'quantity' => 1, 'price' => 250.30, 'lineUnitPrice' => 250.30, 'amount' => 274.0, 'lineGrossAmount' => 274.0,
+                'discount' => 23.70, 'lineSellerDiscount' => 23.70, 'lineTyDiscount' => 0, 'barcode' => '6456TY4564544', 'merchantSku' => 'S', 'productName' => 'Taş Mix']]];
+        $l = $a->mapPackage($pkg)->lines[0];
+        $this->assertSame([27400, 2370, 0], [$l->unitPrice, $l->sellerDiscount, $l->marketplaceDiscount]);
+        $this->assertSame(25030, $l->unitPrice * $l->qty - $l->sellerDiscount);     // Trendyol paneli: 274,00 − 23,70 = 250,30
+        // yalnız indirimli fiyat varsa: liste fiyatı = price + indirim
+        unset($pkg['lines'][0]['amount'], $pkg['lines'][0]['lineGrossAmount']);
+        $this->assertSame(27400, $a->mapPackage($pkg)->lines[0]->unitPrice);
+    }
 }

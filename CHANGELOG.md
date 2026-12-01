@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## [0.5.10] — 2026-12-01 · Trendyol satır fiyat alanları (ham veriyle kesinleşti)
+- **Kritik düzeltme:** `amount`/`lineGrossAmount` = birim LİSTE fiyatı; `price`/`lineUnitPrice` = birim İNDİRİMLİ fiyat; `lineSellerDiscount` = birim indirim (kupon dahil). 0.5.6 `price`'ı esas aldığı için indirim iki kez düşülüyordu. Doğrulama: sipariş 11867290381 (Trendyol paneli 274,00 − 23,70 = 250,30).
+- **Profit Engine PE-1.2.0:** satış hakedişi geliri yalnız kalemden DÜŞÜKSE uygulanır (kalemde görünmeyen ek satıcı kesintisi). Yüksekse (kupon hakedişe henüz düşmemiş) kalem geliri korunur, `settlement_revenue_pending` işareti konur.
+
 ## [0.5.9] — 2026-12-01 · Sipariş bazında gerçek kargo (Trendyol kargo faturası kalemleri)
 - **Yeni:** Trendyol kargo faturaları (`/cargo-invoice/{fatura}/items`, HİKWO staging'den doğrulandı) sipariş bazında gerçek kargo / iade kargo hareketlerine ayrılır. Faturası gelen siparişte kargo tahmini yerine gerçek tutar kullanılır. Her senkronda otomatik; elle: `bin/expand-cargo.php`.
 - Kargo faturası toplamı bilgi amaçlı kaydedilir (kargo iki kez sayılmaz). Kalemlerin KDV durumu fatura toplamıyla karşılaştırılarak doğrulanır; uymazsa inceleme.

@@ -35,6 +35,8 @@ final class OrderService
     public const FLAG_LABELS = [
         'unclassified_deduction' => 'Sınıflandırılamayan kesinti — inceleme gerekli', 'revenue_mismatch' => 'Hakediş satış tutarı sipariş tutarıyla uyuşmuyor',
         'payout_mismatch' => 'Ödenen tutar beklenen hakedişten farklı',
+        'settlement_revenue_pending' => 'Bazı indirim / kupon hakedişleri henüz gelmedi (gelir sipariş verisinden)',
+        'unclassified_credit_excluded' => 'Sınıflandırılamayan alacak kâra katılmadı — inceleme gerekli',
     ];
 
     private const SORT = [

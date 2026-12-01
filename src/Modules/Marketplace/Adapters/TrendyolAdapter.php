@@ -123,12 +123,12 @@ final class TrendyolAdapter extends BaseAdapter
         foreach ((array)($p['lines'] ?? []) as $i => $l) {
             if (!is_array($l)) continue;
             $qty = max(1, (int)($l['quantity'] ?? 1));
-            // Birim fiyat: önce birim fiyat alanı. HİKWO gerçek verisi (2026-12-01, sipariş 11892951781, 3 adet) amount/lineGrossAmount'un
-            // SATIR TOPLAMI değil BİRİM tutar olduğunu gösterdi (eski kod adede bölüyordu → çok adetli siparişlerde ciro adet kadar düşük).
-            $priceField = self::f($l, 'price', 'lineUnitPrice');
-            $gross = self::f($l, 'lineGrossAmount', 'amount');
-            if ($priceField !== null) $unit = $this->money($priceField, $warnings);
-            elseif ($gross !== null) $unit = ($this->map['line_amount_is_unit'] ?? true) ? $this->money($gross, $warnings) : Money::mulDiv($this->money($gross, $warnings), 1, $qty);
+            // ✅ HİKWO ham verisiyle doğrulandı (2026-12-01, sipariş 11867290381, Trendyol paneli: Tutar 274,00 · İndirim 23,70):
+            //   amount = lineGrossAmount = BİRİM LİSTE fiyatı (274,00) · price = lineUnitPrice = BİRİM İNDİRİMLİ fiyat (250,30)
+            //   discount = lineSellerDiscount = BİRİM indirim, satıcı kuponu DAHİL (23,70). Çok adetli siparişte de birim başınadır (11892951781).
+            $gross = self::f($l, 'amount', 'lineGrossAmount');
+            if ($gross !== null) $unit = $this->money($gross, $warnings);
+            elseif (($net = self::f($l, 'price', 'lineUnitPrice')) !== null) $unit = $this->money($net, $warnings) + $this->money(self::f($l, 'lineSellerDiscount', 'discount') ?? 0, $warnings) + $this->money($l['lineTyDiscount'] ?? 0, $warnings);
             else { $unit = 0; $warnings[] = 'Trendyol satırında fiyat alanı yok: ' . (string)($l['barcode'] ?? ''); }
             if (array_key_exists('lineSellerDiscount', $l) || array_key_exists('lineTyDiscount', $l)) {
                 $sd = $this->money($l['lineSellerDiscount'] ?? 0, $warnings); $md = $this->money($l['lineTyDiscount'] ?? 0, $warnings);

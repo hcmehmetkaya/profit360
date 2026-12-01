@@ -286,6 +286,27 @@ final class ProfitEngineTest extends TestCase
         $c = $this->e->calculate($base);
         $this->assertSame($a['totals']['contribution_profit'] + 1000, $c['totals']['contribution_profit']);
     }
+
+    /** Sipariş 11867290381: kupon kalemde var (indirim 23,70), hakedişe henüz düşmedi → gelir 250,30'da kalır, 260,30'a çıkmaz. */
+    public function testSettlementWithoutCouponDoesNotRaiseRevenue(): void
+    {
+        $r = $this->e->calculate($this->order([$this->line(['unit_price' => 27400, 'seller_discount' => 2370])], [
+            'costs' => ['L1' => ['unit_cost' => 9000]],
+            'transactions' => [
+                ['id' => 's', 'type' => TxType::SALE, 'amount' => 27400, 'barcode' => 'B1'],
+                ['id' => 'c1', 'type' => TxType::COMMISSION, 'amount' => -4932, 'barcode' => 'B1'],
+                ['id' => 'd', 'type' => TxType::DISCOUNT, 'amount' => -1370, 'barcode' => 'B1'],
+                ['id' => 'c2', 'type' => TxType::COMMISSION, 'amount' => 247, 'barcode' => 'B1'],
+            ],
+            'rules' => ['shipping_estimate' => 9049, 'service_fee_estimate' => 1319, 'packaging_per_order' => 1500],
+        ]));
+        $t = $r['totals'];
+        $this->assertSame(25030, $t['sales_incl_vat']);
+        $this->assertSame(20858, $t['net_sales']);
+        $this->assertContains('settlement_revenue_pending', $r['flags']);
+        $this->assertNotContains('revenue_mismatch', $r['flags']);
+        $this->assertSame(3904, $t['commission']);       // 49,32 − 2,47 = 46,85 → 39,04 (kuponun 1,80 komisyon iadesi hakedişle gelecek)
+    }
 }
 
 /** küçük test yardımcıları */

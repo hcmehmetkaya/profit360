@@ -21,7 +21,7 @@ use Profit360\Core\Money;
  */
 final class ProfitEngine
 {
-    public const VERSION = 'PE-1.1.0';
+    public const VERSION = 'PE-1.2.0';
 
     public const ESTIMATED = 'ESTIMATED';     // tahmini
     public const FINALIZED = 'FINALIZED';     // kesinleşmiş (tüm giderler gerçek hareketlerden)
@@ -139,12 +139,14 @@ final class ProfitEngine
             $byType[$type][] = $tx;
         }
 
-        // ------------------------------------------------ 2b. Gerçekleşen satıcı geliri (PE-1.1.0)
-        // Satış hakedişi geldiyse satıcı geliri = gelir tarafı hakediş hareketlerinin toplamı (satış − indirim − KUPON + iptaller).
-        // Trendyol satıcı kuponunu kalemde değil hakedişte gösterir; kalem verisi yalnız tahmindir. Fark kalemlere orantılı dağıtılır.
+        // ------------------------------------------------ 2b. Gerçekleşen satıcı geliri (PE-1.2.0)
+        // Satıcı geliri kalem verisinden gelir (Trendyol: liste fiyatı − satıcı indirimi, kupon dahil — HİKWO ile doğrulandı).
+        // Satış hakedişi kalemin göstermediği EK satıcı kesintisi içeriyorsa (hakediş geliri daha DÜŞÜKse) hakediş esas alınır.
+        // Hakediş daha YÜKSEKse uygulanmaz: kupon / indirim hakedişe sonradan düşebilir (sipariş 11867290381) → fark yalnız işaretlenir.
         $revenueSettled = false;
         $lineRevenue = array_sum(array_column($L, 'sales_incl_vat'));
-        if ($hasSale && $revenueTx !== $lineRevenue && abs($revenueTx - $lineRevenue) > 0) {
+        if ($hasSale && $revenueTx > $lineRevenue + (int)$rules['reconcile_tolerance']) $flags[] = 'settlement_revenue_pending';
+        if ($hasSale && $revenueTx < $lineRevenue) {
             $delta = $revenueTx - $lineRevenue;
             $tooBig = $revenueTx < 0 || ($lineRevenue > 0 && abs($delta) * 100 > $lineRevenue * (int)$rules['settled_revenue_max_diff_pct']);
             if (!$tooBig) {
@@ -283,7 +285,7 @@ final class ProfitEngine
         if ($hasSettlement) {
             $expected = $settleNet;                       // tüm hakediş hareketlerinin net toplamı (KDV dahil, stopaj dahil)
             $expBasis = 'actual';
-            if ($revenueTx !== 0 && !$revenueSettled) {
+            if ($revenueTx !== 0 && !$revenueSettled && $revenueTx < $tot['sales_incl_vat']) {
                 // satış hakedişleri (+ pazaryeri indirim katkısı) satıcı geliriyle eşleşmeli; eşleşmezse inceleme işareti
                 $diff = $revenueTx - $tot['sales_incl_vat'];
                 if (abs($diff) > (int)$rules['reconcile_tolerance']) $flags[] = 'revenue_mismatch';
