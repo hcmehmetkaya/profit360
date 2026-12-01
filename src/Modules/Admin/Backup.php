@@ -71,7 +71,8 @@ final class Backup
      * .sql.gz dosyasını HEDEF veritabanına yükler. Döküm içindeki CREATE DATABASE / USE satırları hedef adına çevrilir.
      * @return array{target:string, tables:int}
      */
-    public static function restore(string $file, string $target, bool $force = false): array
+    /** @param bool $clean hedefteki TÜM tabloları önce siler (geri dönüşte, sonraki sürümün eklediği tablolar kalmasın) — yalnız $force ile */
+    public static function restore(string $file, string $target, bool $force = false, bool $clean = false): array
     {
         self::assertName($target);
         if (!is_file($file)) throw new RuntimeException("Dosya bulunamadı: $file");
@@ -87,6 +88,12 @@ final class Backup
         if (!$force && ($isProdName || $tables > 0))
             throw new RuntimeException("Hedef '$target' " . ($isProdName ? 'üretim veritabanı adı' : "boş değil ($tables tablo)") . '. Üzerine yazmak için --force kullanın (önce yedek alın).');
         $srv->exec("CREATE DATABASE IF NOT EXISTS `$target` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        if ($clean && $force && $tables > 0) {
+            $names = $srv->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=" . $srv->quote($target))->fetchAll(\PDO::FETCH_COLUMN);
+            $srv->exec('SET FOREIGN_KEY_CHECKS=0');
+            try { foreach ($names as $t) $srv->exec("DROP TABLE IF EXISTS `$target`.`" . str_replace('`', '', (string)$t) . '`'); }
+            finally { $srv->exec('SET FOREIGN_KEY_CHECKS=1'); }
+        }
         $cnf = self::credentialsFile();
         try {
             $proc = proc_open(['mysql', '--defaults-extra-file=' . $cnf, '--default-character-set=utf8mb4', $target], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);

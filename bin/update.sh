@@ -9,7 +9,7 @@
 #   4) Mevcut kodun arşivi: storage/releases/<eski-sürüm>-<zaman>.tar.gz (son 5 tutulur)
 #   5) Kod değişimi → migration → (hata olursa kod otomatik geri alınır, bakım modu açık kalır)
 #   6) Kâr yeniden hesabı kuyruğa, sağlık raporu, bakım modu kapanır
-# Geri dönüş: bash ~/staging/bin/rollback.sh ~/staging   (ayrıntı: DEPLOYMENT.md "Geri dönüş")
+# Geri dönüş: bash ~/staging/storage/releases/rollback.sh ~/staging   (ayrıntı: DEPLOYMENT.md "Geri dönüş")
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DST="${1:?Hedef klasör gerekli, ör. ~/staging}"; shift || true
@@ -40,7 +40,7 @@ rm -f /tmp/p360-preflight.$$; say "Ön kontroller tamam (PHP, eklentiler, verita
 
 # 2) bakım modu
 MFLAG="$DST/storage/.maintenance"; echo "update $OLD -> $NEW $(date -Is)" > "$MFLAG"
-trap 'echo "✗ Güncelleme yarıda kaldı. Bakım modu AÇIK bırakıldı ($MFLAG). Durum: php $DST/bin/doctor.php — geri dönüş: bash $DST/bin/rollback.sh $DST" >&2' ERR
+trap 'echo "✗ Güncelleme yarıda kaldı. Bakım modu AÇIK bırakıldı ($MFLAG). Durum: php $DST/bin/doctor.php — geri dönüş: bash $REL/rollback.sh $DST" >&2' ERR
 say "Bakım modu açıldı (kullanıcılar kısa bir bakım mesajı görür; worker/cron iş almaz)"
 sleep 3   # çalışan worker döngüsünün bitmesi için
 
@@ -58,6 +58,7 @@ SNAP="$REL/${OLD//[^A-Za-z0-9._-]/_}-$(date +%Y%m%d-%H%M%S).tar.gz"
 EXIST=""; for d in $DIRS; do [ -e "$DST/$d" ] && EXIST="$EXIST $d"; done
 for f in $FILES; do [ -f "$DST/$f" ] && EXIST="$EXIST $f"; done
 tar -C "$DST" -czf "$SNAP" $EXIST; say "Kod arşivi: $SNAP"
+cp "$SRC/bin/rollback.sh" "$REL/rollback.sh"; chmod 700 "$REL/rollback.sh"   # eski sürüme dönülse de geri dönüş aracı kalsın
 ls -1t "$REL"/*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
 
 # 5) kod değişimi + migration
@@ -74,7 +75,7 @@ if ! "$PHP" "$DST/bin/migrate.php" > /tmp/p360-migrate.$$ 2>&1; then
   for d in $DIRS; do rm -rf "$DST/$d"; [ -e "$DST/$d.old" ] && mv "$DST/$d.old" "$DST/$d"; done
   tar -C "$DST" -xzf "$SNAP" $(for f in $FILES; do tar -tzf "$SNAP" | grep -qx "$f" && echo "$f"; done) 2>/dev/null || true
   trap - ERR
-  die "Kod $OLD sürümüne geri alındı; bakım modu AÇIK. Veritabanı kısmen güncellenmiş olabilir: php $DST/bin/doctor.php ile kontrol edin; gerekirse veritabanını yedekten dönün: bash $DST/bin/rollback.sh $DST --db ${BK:-<yedek-klasörü>}"
+  die "Kod $OLD sürümüne geri alındı; bakım modu AÇIK. Veritabanı kısmen güncellenmiş olabilir: php $DST/bin/doctor.php ile kontrol edin; gerekirse veritabanını yedekten dönün: bash $REL/rollback.sh $DST --db ${BK:-<yedek-klasörü>}"
 fi
 tail -n 3 /tmp/p360-migrate.$$; rm -f /tmp/p360-migrate.$$
 for d in $DIRS; do rm -rf "$DST/$d.old"; done
@@ -86,5 +87,5 @@ rm -f "$MFLAG"; trap - ERR
 say "Bakım modu kapatıldı"
 "$PHP" "$DST/bin/doctor.php" --preflight | tail -n 4 || true
 echo "✓ Güncellendi: $OLD → $NEW. Tam sağlık raporu: php $DST/bin/doctor.php"
-echo "  Geri dönüş gerekirse: bash $DST/bin/rollback.sh $DST            (yalnız kod)"
-echo "                         bash $DST/bin/rollback.sh $DST --db $BK   (kod + veritabanı)"
+echo "  Geri dönüş gerekirse: bash $REL/rollback.sh $DST            (yalnız kod)"
+echo "                         bash $REL/rollback.sh $DST --db $BK   (kod + veritabanı)"

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # PROFIT360 geri dönüş (rollback).
-#   bash ~/staging/bin/rollback.sh ~/staging                         → KOD: son güncellemeden önceki sürüme döner (veritabanına dokunmaz)
-#   bash ~/staging/bin/rollback.sh ~/staging --snapshot <arşiv.tar.gz> → belirli kod arşivine döner
-#   bash ~/staging/bin/rollback.sh ~/staging --db <yedek-klasörü>      → kod + VERİTABANLARI yedekteki hâline döner
+# Araç her güncellemede storage/releases/rollback.sh olarak da saklanır (eski sürüme dönüldükten sonra da kullanılabilsin):
+#   bash ~/staging/storage/releases/rollback.sh ~/staging           → KOD: son güncellemeden önceki sürüme döner (veritabanına dokunmaz)
+#   bash ~/staging/storage/releases/rollback.sh ~/staging --snapshot <arşiv.tar.gz> → belirli kod arşivine döner
+#   bash ~/staging/storage/releases/rollback.sh ~/staging --db <yedek-klasörü>      → kod + VERİTABANLARI yedekteki hâline döner
 #                                                                       (yedekten SONRA girilen veriler KAYBOLUR; "evet" onayı istenir)
 # Dönmeden önce mevcut kod da arşivlenir (storage/releases/rollback-from-…), yani geri dönüş de geri alınabilir.
 set -euo pipefail
@@ -31,17 +32,21 @@ echo "• Bakım modu açıldı"
 mkdir -p "$REL"; CURSNAP="$REL/rollback-from-${CUR//[^A-Za-z0-9._-]/_}-$(date +%Y%m%d-%H%M%S).tar.gz"
 EXIST=""; for d in $DIRS; do [ -e "$DST/$d" ] && EXIST="$EXIST $d"; done; for f in $FILES; do [ -f "$DST/$f" ] && EXIST="$EXIST $f"; done
 tar -C "$DST" -czf "$CURSNAP" $EXIST; echo "• Mevcut kod arşivlendi: $CURSNAP"
+if [ -n "$DBDIR" ]; then
+  # veritabanı, kod değişmeden ÖNCE mevcut kodun aracıyla geri yüklenir (--clean: sonraki sürümün eklediği tablolar kalmasın)
+  CLEAN=""; grep -q -- '--clean' "$DST/bin/restore.php" 2>/dev/null && CLEAN="--clean"
+  [ -n "$CLEAN" ] || echo "  ! Bu sürümün geri yükleme aracı --clean bilmiyor: sonraki sürümün eklediği tablolar kalabilir"
+  for f in "$DBDIR"/*.sql.gz; do
+    db="$(basename "$f" .sql.gz)"; echo "  ↺ $db"
+    "$PHP" "$DST/bin/restore.php" "$f" "$db" --force $CLEAN
+  done
+  echo "• Veritabanları yedeğe döndürüldü"
+fi
 for d in $DIRS; do rm -rf "$DST/$d"; done; for f in MANIFEST.json SHA256SUMS; do rm -f "$DST/$f"; done
 tar -C "$DST" -xzf "$SNAP"
 find "$DST" -path "$DST/storage" -prune -o -path "$DST/config" -prune -o -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
 echo "• Kod geri alındı: $(cat "$DST/VERSION" 2>/dev/null || echo ?)"
-if [ -n "$DBDIR" ]; then
-  for f in "$DBDIR"/*.sql.gz; do
-    db="$(basename "$f" .sql.gz)"; echo "  ↺ $db"
-    "$PHP" "$DST/bin/restore.php" "$f" "$db" --force
-  done
-  echo "• Veritabanları yedeğe döndürüldü"
-fi
 rm -f "$MFLAG"; echo "• Bakım modu kapatıldı"
 [ -f "$DST/bin/doctor.php" ] && "$PHP" "$DST/bin/doctor.php" --preflight | tail -n 3 || true
-echo "✓ Geri dönüş tamam. Bu geri dönüşü geri almak için: bash $DST/bin/rollback.sh $DST --snapshot $CURSNAP"
+cp "$0" "$REL/rollback.sh" 2>/dev/null || true; chmod 700 "$REL/rollback.sh" 2>/dev/null || true
+echo "✓ Geri dönüş tamam. Bu geri dönüşü geri almak için: bash $REL/rollback.sh $DST --snapshot $CURSNAP"
