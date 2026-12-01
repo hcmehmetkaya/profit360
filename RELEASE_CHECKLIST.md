@@ -22,7 +22,7 @@ Durum: ✅ tamam · ◐ kısmen · ⏳ kullanıcı/sunucu adımı bekliyor · �
 | Staging'de kurulu sürüm doğrulaması | ✅ 0.8.0 → 0.8.1 |
 | Staging güncellemesi (onaylı) | ✅ 02.12.2026 01:04 |
 | Buybox gerçek API doğrulaması | ✅ probe 175 barkod; buyboxPrice = müşteri fiyatı bulgusu 0.8.1.1'de düzeltildi; panel ⏳ |
-| Promosyon ekranları gerçek dosyalarla | ◐ ayrıştırma gerçek dosyalarla doğrulandı; panelde ⏳ adım 7 |
+| Promosyon ekranları gerçek dosyalarla | ✅ staging panelinde 3 sekme doğrulandı |
 | Sunucu sağlık raporu (doctor) | ✅ sorun yok |
 
 ## Faz 2 — V0.8.2 Veri bütünlüğü
