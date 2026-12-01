@@ -75,6 +75,7 @@ final class DesiCheckService
                 'Siparişteki desi Trendyol sipariş verisinden (cargoDeci), faturalanan desi Trendyol kargo faturası kaleminden gelir.',
                 'Fazla ödeme tahminidir: faturalanan tutar − siparişteki desi için beklenen tutar (aynı kargo firması, barem aralığı ve desideki son 90 gün gerçek gönderilerde en sık tutar; yoksa Trendyol tarifesi).',
                 'Barem aralığındaki (KDV hariç 350 TL altı) gönderilerde desi farkı tutarı çoğu zaman değiştirmez; fazla ödeme 0 görünebilir.',
+                'Siparişteki desi paketin HACİM desisidir (HİKWO verisiyle doğrulandı: çok adetli siparişlerde de paket desisi gelir). Kargo firması hacim desisi ile gerçek ağırlıktan (kg) büyük olanı faturalar; ağır ürünlerde (ör. 5 × 5 kg = 25 kg) yüksek desi doğru olabilir.',
                 'Bu liste itiraz ADAYIDIR. İtiraz etmeden önce ürünün gerçek ölçülerini ve pazaryerine bildirilen desiyi kontrol edin.',
             ],
         ];

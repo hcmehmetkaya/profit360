@@ -1,6 +1,7 @@
 # Değişiklik günlüğü
 
 ## [0.6.1] — 2026-12-01 · Şelale oranları
+- Desi kontrolü: siparişteki desinin paket hacim desisi olduğu (HİKWO çok adetli siparişlerinde sipariş desisi = fatura desisi) ve kargonun hacim/ağırlıktan büyük olanı faturaladığı notu eklendi.
 - "Satıştan kâra" şelalesinde maliyeti eksik sipariş varken gider ve kâr adımlarının oranı toplam satışa değil **hesaplanan net satışa** göre gösterilir (HİKWO: kâr "satışın %2,9" görünüyordu; doğru marj %6,4).
 
 ## [0.6.0] — 2026-12-01 · Desi kontrolü ve satıştan kâra şelalesi
