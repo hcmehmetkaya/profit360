@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## [0.8.3] — 2026-12-14 · Panelden güncelleme (KOBIFIX360 / HİKWO yöntemi)
+- **Yeni: Süper Yönetici → Sistem güncellemesi.** `profit360-guncelleme-<sürüm>.zip` (kökünde `GUNCELLEME.json`: uygulama, sürüm, sürüm notları, dosya başına SHA256) panelden yüklenir: önce yalnız özet (değişen / yeni / aynı dosya, notlar) → şifre onayı → bakım modu → **tüm veritabanlarının yedeği** (alınamazsa hiçbir şey değişmez) → değişen dosyaların yedeği → atomik yazım (hata olursa otomatik geri) → yeni istekte platform + tüm firma migration'ları → kâr yeniden hesabı → bakım kapanır. Migration hatasında bakım açık kalır, kurtarma kartı çıkar.
+- **Geri al:** dosyalar güncelleme öncesine döner, yeni eklenenler silinir; istenirse veritabanları güncelleme öncesi yedeğe (`--clean`) döner. Daha yeni güncellemeler önce geri alınmalı. Son 5 kayıt saklanır.
+- Başka uygulamanın paketi (ör. KOBIFIX360), bozulmuş dosya, korunan yol (`config/config.php`, `storage/`), izin verilmeyen dosya türü ve eski sürüm reddedilir. Yalnız süper yönetici; uygula/geri al şifre ister; denetim kaydı.
+- `bin/build-release.sh` artık tam paketin yanında güncelleme paketini de üretir (`bin/make-update-package.php`; notlar CHANGELOG'dan).
+- `Backup::restore(..., clean)` ve terminal yöntemi (`bin/update.sh`, `rollback.sh`) aynen geçerli.
+- Doğrulama: UpdaterTest (ret senaryoları + uygula/sonlandır/geri al), tarayıcıda uçtan uca panel tatbikatı (yanlış şifre, uygula, geri al), terminal tatbikatı 0.8.2 → 0.8.3.
+
 ## [0.8.2] — 2026-12-02 · Veri bütünlüğü (V1.0.0 sprint, Faz 2)
 - **Kritik düzeltme — mükerrer sipariş:** Excel ile aktarılan sipariş, API'den zaten gelmiş bir siparişle aynıysa iki kez sayılıyordu (belgede anlatılan "API kaydı yerini alır" davranışı kodda yoktu). Artık: API'de olan sipariş numarası aktarılmaz (`stats.already_from_api`); aktarılmış sipariş sonradan API'den gelirse aktarılan kayıt kaldırılır, finans hareketleri API siparişine yeniden bağlanır.
 - **Veri kapsama kartı (Genel Bakış):** satışın kâr hesabına giren oranı, giremeyen kısmın nedeni (maliyet eksik / ürün eşleşmesi yok / mağaza kuralı eksik), kesinleşmiş-tahmini-eksik verili sipariş sayıları, siparişi bulunamayan finans hareketleri ve yönlendirmeler; kapsama < %70 kritik uyarı ("gösterilen kâr eksik"). `GET /dashboard/coverage`.

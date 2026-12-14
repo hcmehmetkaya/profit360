@@ -1,6 +1,6 @@
 # PROFIT360 — Proje durumu
 
-**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.2-staging · **Staging'de teyitli:** 0.8.1.1 · **Sonraki:** V0.9.0 Release Candidate
+**Güncelleme:** 2026-12-02 · **Sürüm (kod):** 0.8.3-staging · **Staging'de teyitli:** 0.8.1.1 · **Sonraki:** V0.9.0 Release Candidate
 
 > Güncel özet rapor: `docs/reports/PROFIT360_Proje_Raporu_2026-12-02.pdf` (sürüm geçmişi, HİKWO bulguları, kabul durumu, sonraki aşama).
 
@@ -16,6 +16,8 @@ Kural: yeni modül yok; mimari değişmez; finansal doğruluk korunur; canlı su
 | 5 KOBIFIX360 maliyet sözleşmesi | — | — |
 | 6 Güvenlik ve RC | 0.9.9 | — |
 | 7 Ticari yayın | 1.0.0 | — |
+
+**Güncelleme yöntemi (14.12.2026, kullanıcı kararı):** KOBIFIX360/HİKWO gibi **panelden** (Süper Yönetici → Sistem güncellemesi, 0.8.3+). 0.8.3 staging'e bir kez terminalden kurulur; sonraki her sürüm için `profit360-guncelleme-<sürüm>.zip` gönderilir.
 
 ### ▶ OTURUM KESİLİRSE BURADAN DEVAM
 1. 0.8.2 kurulumu + `php bin/analyze-unmatched-finance.php hikwo --samples` çıktısı → `docs/reports/DATA_INTEGRITY_0.8.2.md`.

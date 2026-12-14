@@ -7,6 +7,7 @@ Durum: ✅ tamam · ◐ kısmen · ⏳ kullanıcı/sunucu adımı bekliyor · �
 - [x] `cd frontend && npx tsc --noEmit` hatasız
 - [x] `node tests/e2e-smoke.js <klasör>` → "SORUN YOK"
 - [x] `bash tests/release/rehearse-update.sh <önceki.zip> <yeni.zip>` → "tatbikat başarılı"
+- [x] Panel güncelleme paketi üretildi (`profit360-guncelleme-<sürüm>.zip`), atlanan dosyalar kontrol edildi
 - [x] `bash bin/build-release.sh <sürüm>` içerik denetiminden geçti (config/test/dev bağımlılığı/sır yok), `MANIFEST.json`, `SHA256SUMS`, `.zip.sha256`
 - [x] CHANGELOG, TEST_REPORT, DEPLOYMENT, PROJECT_STATUS güncel
 

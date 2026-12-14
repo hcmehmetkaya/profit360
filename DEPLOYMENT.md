@@ -36,7 +36,15 @@ Sunucuya gidenler: `public/ src/ bin/ vendor/ config/config.example.php storage/
 ### Staging
 Ayrı alan adı (`staging.`), ayrı veritabanı öneki (`p360s_`), `env => 'staging'`, ödeme sağlayıcıları **test modunda** (test ödemeleri hiçbir zaman abonelik aktive etmez), e-posta `log` sürücüsü ya da test SMTP. Gerçek pilot verisi (HİKWO) staging'e yalnız firma sahibinin yazılı onayı ve KVKK aydınlatmasıyla alınır.
 
-## 4. Güncelleme (sürüm geçişi) — 0.8.1 ve sonrası
+## 4a. Güncelleme — PANELDEN (0.8.3 ve sonrası, önerilen; KOBIFIX360 / HİKWO yöntemi)
+1. `profit360-guncelleme-<sürüm>.zip` dosyasını bilgisayara indirin (açmayın).
+2. Süper Yönetici → **Sistem güncellemesi** → **Paket seç (.zip)** → özet ve sürüm notlarını kontrol edin.
+3. Şifrenizi girip **Güncellemeyi uygula**. Sayfa işlem bitince kendiliğinden yenilenir. Bağlantı koparsa işlem sunucuda sürer; sayfa yeniden açıldığında durum ve gerekiyorsa **“Veritabanı güncellemesini tamamla”** / **“Geri al”** görünür.
+4. Sorun olursa geçmişten **Geri al** (veritabanı yalnız migration başarısızsa önerilir; yedekten sonraki veriler silinir).
+Ön koşullar: PHP `zip` eklentisi, `proc_open` açık (veritabanı yedeği için mysqldump), yükleme sınırı paket boyutundan büyük (cPanel → MultiPHP INI: `upload_max_filesize`, `post_max_size`; paket ≈1 MB). Ekranda ön kontrol başarısızsa terminal yöntemi kullanılır.
+Not: panel güncelleyicisi 0.8.3 ile gelir; 0.8.3'ün kendisi bir kez terminalden (4b) kurulur.
+
+## 4b. Güncelleme — TERMİNALDEN (her zaman geçerli; ilk kurulum ve panel kullanılamadığında)
 Tek komut, güvenli sıra (`bin/update.sh`):
 1. **Paket bütünlüğü**: `SHA256SUMS` doğrulanır (paket dışı: `profit360-<sürüm>.zip.sha256` → `sha256sum -c`). Bozuk/eksik dosyada hiçbir şey değişmeden durur.
 2. **Ön kontrol** (`bin/doctor.php --preflight`, yeni kodla mevcut yapılandırma üzerinde): PHP ≥ 8.1, eklentiler (pdo_mysql, sodium, mbstring, zip, curl, json, openssl, zlib), veritabanı bağlantısı, disk, yazma izinleri. Kritik sorunda durur.
