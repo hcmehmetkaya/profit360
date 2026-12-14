@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Sunucuya yüklenecek kurulum paketini üretir: dist/profit360-<sürüm>.zip
+# Sunucuya yüklenecek paketleri üretir: dist/profit360-<sürüm>.zip (tam kurulum / terminal güncellemesi)
+#                                      dist/profit360-guncelleme-<sürüm>.zip (panelden güncelleme: Süper Yönetici → Sistem güncellemesi)
 #   bash bin/build-release.sh [sürüm]
 # İçerik: git'teki kod (HEAD) + üretim autoload'u (dev bağımlılıkları yok) + derlenmiş panel (public/app).
 # Paketlenmeyenler: tests/, frontend kaynakları, .git, config/config.php (sunucuda install.php üretir).
@@ -28,6 +29,9 @@ printf '{"version":"%s","commit":"%s","built_at":"%s","php_min":"8.1","migration
 find "$OUT" -type d -exec chmod 755 {} +; find "$OUT" -type f -exec chmod 644 {} +; chmod 755 "$OUT/bin/build-release.sh"
 (cd "$OUT" && find . -type f ! -name SHA256SUMS ! -path './storage/*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 (cd dist && zip -qr "profit360-$VER.zip" "profit360-$VER")
+# panelden yüklenen güncelleme paketi (Süper Yönetici → Sistem güncellemesi)
+php bin/make-update-package.php "$OUT" "$VER" "dist/profit360-guncelleme-$VER.zip"
+(cd dist && sha256sum "profit360-guncelleme-$VER.zip" > "profit360-guncelleme-$VER.zip.sha256")
 (cd dist && sha256sum "profit360-$VER.zip" > "profit360-$VER.zip.sha256")
 rm -rf "$OUT"
 echo "Hazır: dist/profit360-$VER.zip ($(du -h "dist/profit360-$VER.zip" | cut -f1))"

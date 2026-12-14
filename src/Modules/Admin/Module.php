@@ -238,6 +238,37 @@ final class Module extends BaseModule
         }, $sa);
 
         // ---------------- bakım modu, özellik bayrakları, denetim kaydı
+        // --- Sistem güncellemesi (panelden; KOBIFIX360 updater akışı). Yalnız süper yönetici; uygulama ve geri alma şifre onayı ister.
+        $upd = fn() => new Updater();
+        $pw = function (Request $q): void {
+            $h = Database::platform()->val("SELECT password_hash FROM users WHERE id=?", [(int)($q->user['id'] ?? 0)]);
+            if (!$h || !password_verify((string)$q->input('password', ''), (string)$h)) throw HttpError::validation(['password' => 'Şifre hatalı.']);
+        };
+        $wrap = function (callable $fn) { try { return $fn(); } catch (UpdateError $e) { throw new HttpError(422, 'update_failed', $e->getMessage()); } };
+        $r->get(self::A . '/system/update', function () use ($upd) {
+            $u = $upd(); $root = $u->root();
+            $man = is_file("$root/MANIFEST.json") ? json_decode((string)file_get_contents("$root/MANIFEST.json"), true) : null;
+            return ['current' => $u->current(), 'commit' => $man['commit'] ?? null, 'built_at' => $man['built_at'] ?? null, 'staged' => $u->stagedInfo(),
+                'last' => $u->last(), 'history' => $u->history(), 'preflight' => $u->preflight(), 'limits' => $u->limits(),
+                'maintenance_file' => is_file("$root/storage/.maintenance")];
+        }, $sa);
+        $r->post(self::A . '/system/update/stage', function (Request $q) use ($upd, $wrap) {
+            $f = $q->files['file'] ?? null;
+            if (!$f || (int)($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw HttpError::validation(['file' => 'Güncelleme paketini (.zip) seçin. Dosya sunucu yükleme sınırını aşıyor olabilir.']);
+            if (strtolower(pathinfo((string)($f['name'] ?? ''), PATHINFO_EXTENSION)) !== 'zip') throw HttpError::validation(['file' => 'Yalnız .zip güncelleme paketi yüklenir.']);
+            return $wrap(fn() => $upd()->stage((string)$f['tmp_name'], PHP_SAPI !== 'cli'));
+        }, $sa);
+        $r->delete(self::A . '/system/update/stage', function () use ($upd) { $upd()->discard(); return ['ok' => true]; }, $sa);
+        $r->post(self::A . '/system/update/apply', function (Request $q) use ($upd, $pw, $wrap) {
+            $pw($q);
+            return $wrap(fn() => $upd()->apply((string)($q->user['email'] ?? $q->user['id']), (bool)$q->input('force', false)));
+        }, $sa);
+        $r->post(self::A . '/system/update/{id}/finalize', fn(Request $q) => $wrap(fn() => $upd()->finalize($q->param('id'), (string)($q->user['email'] ?? $q->user['id']))), $sa);
+        $r->post(self::A . '/system/update/{id}/rollback', function (Request $q) use ($upd, $pw, $wrap) {
+            $pw($q);
+            return $wrap(fn() => $upd()->rollback($q->param('id'), (string)($q->user['email'] ?? $q->user['id']), (bool)$q->input('with_db', false)));
+        }, $sa);
+
         $r->get(self::A . '/maintenance', fn() => ['enabled' => FeatureFlags::maintenance(), 'message' => Database::platform()->val("SELECT v FROM system_settings WHERE k='maintenance_message'")], $sa);
         $r->put(self::A . '/maintenance', function (Request $q) {
             $on = (bool)$q->input('enabled', false); $db = Database::platform();

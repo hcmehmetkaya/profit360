@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Route, Routes, Link } from 'react-router-dom';
-import { Activity, ArrowLeft, BarChart3, Building2, CreditCard, FileClock, Flag, LifeBuoy, ListChecks, Package, PlugZap, Ticket, Users, Wrench, Menu, X } from 'lucide-react';
+import { Activity, ArrowLeft, BarChart3, Building2, CreditCard, FileClock, Flag, LifeBuoy, ListChecks, Package, PackageCheck, PlugZap, Ticket, Users, Wrench, Menu, X } from 'lucide-react';
+import SystemUpdate from './SystemUpdate';
 import { api, asList, type Query } from '@/api/client';
 import { qk, useApi, useApiMutation } from '@/api/hooks';
 import type { AdminCompany, AdminJob, AdminMetrics, AdminUser, AuditEntry, Coupon, FeatureFlag, IntegrationError, Payment, Plan, Ticket as TicketT } from '@/api/types';
@@ -23,7 +24,7 @@ const NAV: { to: string; label: string; icon: typeof Activity }[] = [
   { to: '', label: A.nav.metrics, icon: BarChart3 }, { to: 'companies', label: A.nav.companies, icon: Building2 }, { to: 'plans', label: A.nav.plans, icon: Package },
   { to: 'coupons', label: A.nav.coupons, icon: Ticket }, { to: 'payments', label: A.nav.payments, icon: CreditCard }, { to: 'users', label: A.nav.users, icon: Users },
   { to: 'tickets', label: A.nav.tickets, icon: LifeBuoy }, { to: 'integration-errors', label: A.nav.integrationErrors, icon: PlugZap }, { to: 'jobs', label: A.nav.jobs, icon: ListChecks },
-  { to: 'health', label: A.nav.health, icon: Activity }, { to: 'maintenance', label: A.nav.maintenance, icon: Wrench }, { to: 'feature-flags', label: A.nav.flags, icon: Flag }, { to: 'audit', label: A.nav.audit, icon: FileClock },
+  { to: 'health', label: A.nav.health, icon: Activity }, { to: 'maintenance', label: A.nav.maintenance, icon: Wrench }, { to: 'update', label: A.nav.update, icon: PackageCheck }, { to: 'feature-flags', label: A.nav.flags, icon: Flag }, { to: 'audit', label: A.nav.audit, icon: FileClock },
 ];
 
 export default function Admin() {
@@ -73,6 +74,7 @@ export default function Admin() {
             <Route path="jobs" element={<Jobs />} />
             <Route path="health" element={<Health />} />
             <Route path="maintenance" element={<Maintenance />} />
+            <Route path="update" element={<SystemUpdate />} />
             <Route path="feature-flags" element={<Flags />} />
             <Route path="audit" element={<SimpleList<AuditEntry> title={A.nav.audit} path="/admin/audit" search cols={[
               { key: 'created_at', header: t.common.date, render: (r) => fmt.dateTime(r.created_at) }, { key: 'actor', header: A.actor, render: (r) => r.user_email ?? r.actor ?? '—' },
